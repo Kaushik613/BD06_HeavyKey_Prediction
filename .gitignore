@@ -1,0 +1,72 @@
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
+*.whl
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# === IDE ===
+.idea/
+*.iml
+*.iws
+.vscode/
+*.swp
+*.swo
+*~
+
+# === Spark / Scala ===
+target/
+*.class
+*.jar
+*.log
+spark-warehouse/
+metastore_db/
+derby.log
+
+# === Data (never commit large data) ===
+data/raw/*
+data/generated/*
+data/processed/*
+!data/raw/.gitkeep
+!data/generated/.gitkeep
+!data/processed/.gitkeep
+
+# === Experiment outputs (regenerable) ===
+experiments/results/*
+!experiments/results/.gitkeep
+outputs/graphs/*
+outputs/reports/*
+outputs/tables/*
+!outputs/graphs/.gitkeep
+!outputs/reports/.gitkeep
+!outputs/tables/.gitkeep
+
+# === Secrets ===
+.env
+*.pem
+*.key
+
+# === OS ===
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# === Misc ===
+*.bak
+*.tmp
+*.csv.gz
+
+
+# === Test coverage ===
+.coverage
+htmlcov/
+.coverage.*
