@@ -1,4 +1,4 @@
-"""
+﻿"""
 BD06: Predictor-driven heavy-key salting integration experiment.
 
 Strategies compared:
@@ -239,11 +239,11 @@ def main():
             plt.figure(figsize=(9, 5))
             if metric == "baseline_runtime_sec":
                 b = results[results.strategy == "oracle"].sort_values("skew")
-                plt.plot(b.skew, b[metric], marker="o", label="Baseline")
+                plt.plot(b["skew"], b[metric], marker="o", label="Baseline")
             else:
                 for strategy in ["oracle", "predicted"]:
                     sub = results[results.strategy == strategy].sort_values("skew")
-                    plt.plot(sub.skew, sub[metric], marker="o", label=strategy.capitalize())
+                    plt.plot(sub["skew"], sub[metric], marker="o", label=strategy.capitalize())
                 if metric in ("salted_max_partition_load", "salted_imbalance_ratio"):
                     base = results[results.strategy == "oracle"].sort_values("skew")
                     base_col = "baseline_max_partition_load" if metric == "salted_max_partition_load" else "baseline_imbalance_ratio"
@@ -285,3 +285,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
