@@ -19,17 +19,22 @@ final class HyperLogLog(
     case _  => 0.7213 / (1.0 + 1.079 / m.toDouble)
   }
 
-  def add(key: String): Unit = {
-    val h = MurmurHash3.stringHash(key, seed)
-    val idx = h >>> (32 - precision)
-    val remainingBits = 32 - precision
-    val mask = (1 << remainingBits) - 1
-    val w = h & mask
+  private val remainingBits: Int = 32 - precision
+  private val remainingMask: Int = (1 << remainingBits) - 1
+
+  /** Add an element using a precomputed 32-bit hash (zero string hashing). */
+  @inline def addHash(h: Int): Unit = {
+    val idx = h >>> remainingBits
+    val w = h & remainingMask
     val rank = if (w == 0) remainingBits + 1 else Integer.numberOfLeadingZeros(w) - precision + 1
-    val rankByte = math.min(127, rank).toByte
+    val rankByte = (if (rank > 127) 127 else rank).toByte
     if (rankByte > registers(idx)) {
       registers(idx) = rankByte
     }
+  }
+
+  def add(key: String): Unit = {
+    addHash(MurmurHash3.stringHash(key, seed))
   }
 
   def estimateCardinality(): Double = {

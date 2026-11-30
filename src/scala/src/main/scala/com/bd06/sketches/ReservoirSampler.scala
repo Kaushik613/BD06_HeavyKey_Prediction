@@ -3,7 +3,7 @@ package com.bd06.sketches
 import scala.collection.mutable.ArrayBuffer
 import scala.util.Random
 
-/** Reservoir Sampling (Vitter's Algorithm R) with deterministic seed and weighted merge. */
+/** Reservoir Sampling (Vitter's Algorithm L) with deterministic seed and weighted merge. */
 final class ReservoirSampler(
     val size: Int = 1024,
     val seed: Int = 42
@@ -13,18 +13,31 @@ final class ReservoirSampler(
   private val rng = new Random(seed)
   private val buffer = ArrayBuffer.empty[String]
   private var _count: Long = 0L
+  private var _w: Double = 0.0
+  private var _nextSkip: Long = 0L
 
   def count: Long = _count
 
-  def add(item: String): Unit = {
+  private def initAlgoL(): Unit = {
+    val u = math.max(1e-16, rng.nextDouble())
+    _w = math.exp(math.log(u) / size.toDouble)
+    val u2 = math.max(1e-16, rng.nextDouble())
+    val gap = math.floor(math.log(u2) / math.log(1.0 - _w)).toLong
+    _nextSkip = _count + gap + 1L
+  }
+
+  @inline def add(item: String): Unit = {
     _count += 1L
     if (buffer.length < size) {
       buffer += item
-    } else {
-      val j = math.abs(rng.nextLong()) % _count
-      if (j < size) {
-        buffer(j.toInt) = item
-      }
+      if (buffer.length == size) initAlgoL()
+    } else if (_count == _nextSkip) {
+      buffer(rng.nextInt(size)) = item
+      val u = math.max(1e-16, rng.nextDouble())
+      _w *= math.exp(math.log(u) / size.toDouble)
+      val u2 = math.max(1e-16, rng.nextDouble())
+      val gap = math.floor(math.log(u2) / math.log(1.0 - _w)).toLong
+      _nextSkip = _count + gap + 1L
     }
   }
 

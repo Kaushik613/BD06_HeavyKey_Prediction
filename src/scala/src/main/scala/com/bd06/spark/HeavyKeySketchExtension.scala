@@ -122,8 +122,9 @@ object HeavyKeySketchProfiler {
           val row = iter.next()
           if (!row.isNullAt(0)) {
             val k = row.getString(0)
-            cms.update(k)
-            hll.add(k)
+            val h = scala.util.hashing.MurmurHash3.stringHash(k, cfg.seed)
+            cms.updateHash(h)
+            hll.addHash(h ^ 0x9e3779b9)
             res.add(k)
           }
         }
