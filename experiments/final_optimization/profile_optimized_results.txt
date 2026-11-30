@@ -1,0 +1,48 @@
+Optimized Sketch Profile Results
+==================================================
+
+Counter(keys) baseline: 0.006640s
+Dict loop baseline:     0.006301s
+Sketch loop (indiv):    0.142037s
+  Overhead vs dict:     2154.3%
+  Overhead vs Counter:  2039.0%
+Sketch loop (batch):    0.115535s
+  Overhead vs dict:     1733.7%
+
+--- cProfile (individual loop) ---
+
+         970792 function calls in 0.294 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   100000    0.101    0.000    0.150    0.000 D:\BD06_HeavyKey_Prediction\src\python\sketches\count_min_sketch.py:103(update)
+   100000    0.049    0.000    0.089    0.000 D:\BD06_HeavyKey_Prediction\src\python\sketches\hyperloglog.py:81(add)
+   100000    0.033    0.000    0.054    0.000 D:\BD06_HeavyKey_Prediction\src\python\sketches\reservoir_sampler.py:50(add)
+   100000    0.033    0.000    0.049    0.000 D:\BD06_HeavyKey_Prediction\src\python\sketches\count_min_sketch.py:81(_hash_pair)
+   100000    0.018    0.000    0.030    0.000 D:\BD06_HeavyKey_Prediction\src\python\sketches\hyperloglog.py:67(_hash)
+   100000    0.016    0.000    0.016    0.000 {built-in method mmh3.hash64}
+   100000    0.012    0.000    0.012    0.000 {built-in method mmh3.hash}
+   104584    0.011    0.000    0.011    0.000 {method 'bit_length' of 'int' objects}
+   101024    0.009    0.000    0.009    0.000 {built-in method builtins.len}
+     4584    0.002    0.000    0.007    0.000 C:\Users\kaush\AppData\Local\Programs\Python\Python313\Lib\random.py:295(randrange)
+     4584    0.003    0.000    0.004    0.000 C:\Users\kaush\AppData\Local\Programs\Python\Python313\Lib\random.py:245(_randbelow_with_getrandbits)
+    13755    0.002    0.000    0.002    0.000 {built-in method math.log}
+     9170    0.001    0.000    0.001    0.000 {method 'random' of '_random.Random' objects}
+     9170    0.001    0.000    0.001    0.000 {built-in method builtins.max}
+     9141    0.001    0.000    0.001    0.000 {method 'getrandbits' of '_random.Random' objects}
+     4585    0.001    0.000    0.001    0.000 {built-in method math.exp}
+     4585    0.001    0.000    0.001    0.000 {built-in method math.floor}
+     4584    0.000    0.000    0.000    0.000 {built-in method _operator.index}
+     1024    0.000    0.000    0.000    0.000 {method 'append' of 'list' objects}
+        1    0.000    0.000    0.000    0.000 D:\BD06_HeavyKey_Prediction\src\python\sketches\reservoir_sampler.py:43(_init_algo_l)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+
+
+
+
+--- Correctness check ---
+Key 'key_183': true_count=75, est(cms)=75, est(cms3)=75
+  CMS never underestimates: True
+HLL cardinality: 998 (true: 1000)
+Reservoir size: 1024

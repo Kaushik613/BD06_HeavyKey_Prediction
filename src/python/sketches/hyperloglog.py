@@ -14,6 +14,7 @@ Reference:
 from __future__ import annotations
 
 import math
+from typing import Iterable
 
 import numpy as np
 
@@ -26,6 +27,9 @@ except ImportError:
 
 class HyperLogLog:
     """HyperLogLog cardinality estimator.
+
+    Uses a compact `bytearray` for O(1) register updates without NumPy scalar
+    boxing and `int.bit_length()` for fast leading-zero rank computation.
 
     Parameters
     ----------
@@ -42,7 +46,9 @@ class HyperLogLog:
         self.precision = precision
         self.m = 1 << precision  # number of registers
         self.seed = seed
-        self.registers: np.ndarray = np.zeros(self.m, dtype=np.uint8)
+        self._rem_bits = 32 - precision
+        self._rem_mask = (1 << self._rem_bits) - 1
+        self._registers = bytearray(self.m)
         # Alpha constant for bias correction
         if self.m == 16:
             self._alpha = 0.673
@@ -53,6 +59,11 @@ class HyperLogLog:
         else:
             self._alpha = 0.7213 / (1.0 + 1.079 / self.m)
 
+    @property
+    def registers(self) -> np.ndarray:
+        """Return a uint8 NumPy view of the HLL registers."""
+        return np.frombuffer(self._registers, dtype=np.uint8)
+
     def _hash(self, key: str) -> int:
         """Return a 32-bit unsigned hash of the key."""
         if _HAS_MMH3:
@@ -62,63 +73,60 @@ class HyperLogLog:
 
     @staticmethod
     def _leading_zeros(value: int, max_bits: int) -> int:
-        """Count leading zeros in the binary representation.
-
-        Parameters
-        ----------
-        value : int
-            The integer whose leading zeros to count.
-        max_bits : int
-            The bit width to consider.
-
-        Returns
-        -------
-        int
-            Number of leading zeros + 1 (the position of the first 1-bit).
-        """
+        """Count leading zeros + 1 using C-implemented `int.bit_length()`."""
         if value == 0:
             return max_bits + 1
-        count = 1
-        for i in range(max_bits - 1, -1, -1):
-            if value & (1 << i):
-                return count
-            count += 1
-        return count
+        return max_bits - value.bit_length() + 1
 
     def add(self, key: str) -> None:
-        """Add an element to the HLL.
-
-        Parameters
-        ----------
-        key : str
-            The element to add.
-        """
+        """Add an element to the HLL."""
         h = self._hash(key)
-        # Use first `precision` bits as register index
-        idx = h >> (32 - self.precision)
-        # Remaining bits: count leading zeros
-        remaining = h & ((1 << (32 - self.precision)) - 1)
-        rank = self._leading_zeros(remaining, 32 - self.precision)
-        self.registers[idx] = max(self.registers[idx], rank)
+        rem_bits = self._rem_bits
+        idx = h >> rem_bits
+        remaining = h & self._rem_mask
+        rank = (rem_bits - remaining.bit_length() + 1) if remaining else (rem_bits + 1)
+        regs = self._registers
+        if rank > regs[idx]:
+            regs[idx] = rank
+
+    def add_hash32(self, h: int) -> None:
+        """Add an element using a precomputed 32-bit unsigned hash."""
+        rem_bits = self._rem_bits
+        idx = h >> rem_bits
+        remaining = h & self._rem_mask
+        rank = (rem_bits - remaining.bit_length() + 1) if remaining else (rem_bits + 1)
+        regs = self._registers
+        if rank > regs[idx]:
+            regs[idx] = rank
+
+    def add_batch(self, keys: Iterable[str]) -> None:
+        """Add a batch of keys with minimal Python dispatch overhead."""
+        regs = self._registers
+        rem_bits = self._rem_bits
+        rem_mask = self._rem_mask
+        seed = self.seed
+        if _HAS_MMH3:
+            hash_fn = mmh3.hash
+            for key in keys:
+                h = hash_fn(key, seed=seed, signed=False)
+                idx = h >> rem_bits
+                remaining = h & rem_mask
+                rank = (rem_bits - remaining.bit_length() + 1) if remaining else (rem_bits + 1)
+                if rank > regs[idx]:
+                    regs[idx] = rank
+        else:
+            for key in keys:
+                self.add(key)
 
     def estimate_cardinality(self) -> float:
-        """Return the estimated number of distinct elements.
-
-        Applies small-range and large-range corrections per the original
-        HyperLogLog algorithm.
-
-        Returns
-        -------
-        float
-            Estimated cardinality.
-        """
-        # Raw harmonic mean estimate
-        indicator = np.sum(2.0 ** (-self.registers.astype(np.float64)))
+        """Return the estimated number of distinct elements."""
+        regs_np = self.registers
+        indicator = float(np.sum(2.0 ** (-regs_np.astype(np.float64))))
         raw_estimate = self._alpha * self.m * self.m / indicator
 
         # Small range correction
         if raw_estimate <= 2.5 * self.m:
-            zeros = int(np.sum(self.registers == 0))
+            zeros = self._registers.count(0)
             if zeros > 0:
                 return self.m * math.log(self.m / zeros)
             return raw_estimate
@@ -132,7 +140,7 @@ class HyperLogLog:
 
     def memory_bytes(self) -> int:
         """Return the approximate memory usage in bytes."""
-        return self.registers.nbytes
+        return len(self._registers)
 
     def __repr__(self) -> str:
         return (

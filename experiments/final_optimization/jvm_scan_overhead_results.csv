@@ -1,0 +1,5 @@
+skew,n_records,baseline_mean_ms,baseline_median_ms,sketch_mean_ms,sketch_median_ms,overhead_mean_pct,overhead_median_pct,predicted_heavy_keys,estimated_cardinality
+0.5,500000,36.36,30.94,50.73,43.57,40.78,32.49,37,4971.0
+1.0,500000,23.88,21.62,34.63,31.92,45.39,45.8,92,4971.0
+1.5,500000,18.55,17.96,26.65,26.24,44.16,43.8,39,3812.0
+2.0,500000,22.66,21.26,40.89,31.46,89.29,56.59,10,886.3

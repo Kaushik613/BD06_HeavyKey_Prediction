@@ -9,12 +9,17 @@ Reference:
 
 from __future__ import annotations
 
+import math
 import random
-from typing import Any
+from typing import Any, Iterable
 
 
 class ReservoirSampler:
-    """Reservoir sampler using Vitter's Algorithm R.
+    """Reservoir sampler using Vitter's Algorithm L (1985).
+
+    Algorithm L produces the exact same uniform sample distribution as
+    Algorithm R while skipping geometrically distributed gaps in O(1) per
+    skipped item, reducing RNG calls from O(N) to O(k log(N / k)).
 
     Parameters
     ----------
@@ -32,25 +37,61 @@ class ReservoirSampler:
         self._rng = random.Random(seed)
         self.reservoir: list[Any] = []
         self.count: int = 0  # total elements seen
+        self._w: float = 0.0
+        self._next_skip: int = 0
+
+    def _init_algo_l(self) -> None:
+        u = max(1e-16, self._rng.random())
+        self._w = math.exp(math.log(u) / self.size)
+        u2 = max(1e-16, self._rng.random())
+        gap = math.floor(math.log(u2) / math.log(1.0 - self._w))
+        self._next_skip = self.count + gap + 1
 
     def add(self, item: Any) -> None:
-        """Add an element to the stream.
-
-        If the reservoir is not full, the item is added directly.
-        Otherwise, it replaces a random element with probability size/count.
-
-        Parameters
-        ----------
-        item : Any
-            The element to consider for the sample.
-        """
+        """Add an element to the stream (exact uniform sampling via Algorithm L)."""
         self.count += 1
-        if len(self.reservoir) < self.size:
-            self.reservoir.append(item)
-        else:
-            j = self._rng.randint(0, self.count - 1)
-            if j < self.size:
-                self.reservoir[j] = item
+        res = self.reservoir
+        size = self.size
+        if len(res) < size:
+            res.append(item)
+            if len(res) == size:
+                self._init_algo_l()
+            return
+
+        if self.count == self._next_skip:
+            res[self._rng.randrange(size)] = item
+            u = max(1e-16, self._rng.random())
+            self._w *= math.exp(math.log(u) / size)
+            u2 = max(1e-16, self._rng.random())
+            gap = math.floor(math.log(u2) / math.log(1.0 - self._w))
+            self._next_skip = self.count + gap + 1
+
+    def add_batch(self, items: Iterable[Any]) -> None:
+        """Add a batch of elements using Algorithm L with local bindings."""
+        res = self.reservoir
+        size = self.size
+        rng_random = self._rng.random
+        rng_randrange = self._rng.randrange
+        log = math.log
+        exp = math.exp
+        floor = math.floor
+
+        for item in items:
+            self.count += 1
+            if len(res) < size:
+                res.append(item)
+                if len(res) == size:
+                    self._init_algo_l()
+            elif self.count == self._next_skip:
+                res[rng_randrange(size)] = item
+                u = rng_random()
+                if u <= 0.0:
+                    u = 1e-16
+                self._w *= exp(log(u) / size)
+                u2 = rng_random()
+                if u2 <= 0.0:
+                    u2 = 1e-16
+                self._next_skip = self.count + floor(log(u2) / log(1.0 - self._w)) + 1
 
     def get_sample(self) -> list[Any]:
         """Return a copy of the current reservoir contents.

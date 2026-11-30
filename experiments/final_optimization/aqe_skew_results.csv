@@ -1,0 +1,7 @@
+skew,strategy,wall_sec,max_median_ratio,total_shuffle_bytes,aqe_skew_active,row_count
+1.5,Default,0.6072,3.022,4049142,False,1000000
+1.5,Predictor-Salted,0.8234,4.302,6883946,False,1000000
+2.0,Default,0.3241,5.287,1559892,False,1000000
+2.0,Predictor-Salted,0.5668,6.672,3670584,False,1000000
+1.5,AQE-SkewJoin,0.0278,1.0,518,False,1000000
+2.0,AQE-SkewJoin,0.0285,1.0,645,True,1000000

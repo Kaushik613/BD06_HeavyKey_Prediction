@@ -1,0 +1,147 @@
+=== AQE Skew s=1.5 (skew_active=False) ===
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   *(6) HashAggregate(keys=[], functions=[count(1), sum(weight#2183L)], output=[count(1)#2318L, sum(weight)#2319L])
+   +- ShuffleQueryStage 4
+      +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=1954]
+         +- *(5) HashAggregate(keys=[], functions=[partial_count(1), partial_sum(weight#2183L)], output=[count#2384L, sum#2385L])
+            +- *(5) Project [weight#2183L]
+               +- *(5) SortMergeJoin [k#2168], [k#2182], Inner
+                  :- *(3) Sort [k#2168 ASC NULLS FIRST], false, 0
+                  :  +- ShuffleQueryStage 2
+                  :     +- Exchange hashpartitioning(k#2168, 8), ENSURE_REQUIREMENTS, [plan_id=1825]
+                  :        +- *(1) Filter isnotnull(k#2168)
+                  :           +- TableCacheQueryStage 0
+                  :              +- InMemoryTableScan [k#2168], [isnotnull(k#2168)]
+                  :                    +- InMemoryRelation [k#2168, val#2169L], StorageLevel(disk, memory, deserialized, 1 replicas)
+                  :                          +- AdaptiveSparkPlan isFinalPlan=true
+                                             +- == Final Plan ==
+                                                ShuffleQueryStage 0
+                                                +- Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=1622]
+                                                   +- *(1) Scan ExistingRDD[k#2168,val#2169L]
+                                             +- == Initial Plan ==
+                                                Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=1588]
+                                                +- Scan ExistingRDD[k#2168,val#2169L]
+                  +- *(4) Sort [k#2182 ASC NULLS FIRST], false, 0
+                     +- ShuffleQueryStage 3
+                        +- Exchange hashpartitioning(k#2182, 8), ENSURE_REQUIREMENTS, [plan_id=1874]
+                           +- *(2) Filter isnotnull(k#2182)
+                              +- TableCacheQueryStage 1
+                                 +- InMemoryTableScan [k#2182, weight#2183L], [isnotnull(k#2182)]
+                                       +- InMemoryRelation [k#2182, weight#2183L], StorageLevel(disk, memory, deserialized, 1 replicas)
+                                             +- AdaptiveSparkPlan isFinalPlan=true
+                                             +- == Final Plan ==
+                                                ShuffleQueryStage 0
+                                                +- Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=1676]
+                                                   +- *(1) Scan ExistingRDD[k#2182,weight#2183L]
+                                             +- == Initial Plan ==
+                                                Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=1596]
+                                                +- Scan ExistingRDD[k#2182,weight#2183L]
++- == Initial Plan ==
+   HashAggregate(keys=[], functions=[count(1), sum(weight#2183L)], output=[count(1)#2318L, sum(weight)#2319L])
+   +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=1742]
+      +- HashAggregate(keys=[], functions=[partial_count(1), partial_sum(weight#2183L)], output=[count#2384L, sum#2385L])
+         +- Project [weight#2183L]
+            +- SortMergeJoin [k#2168], [k#2182], Inner
+               :- Sort [k#2168 ASC NULLS FIRST], false, 0
+               :  +- Exchange hashpartitioning(k#2168, 8), ENSURE_REQUIREMENTS, [plan_id=1734]
+               :     +- Filter isnotnull(k#2168)
+               :        +- InMemoryTableScan [k#2168], [isnotnull(k#2168)]
+               :              +- InMemoryRelation [k#2168, val#2169L], StorageLevel(disk, memory, deserialized, 1 replicas)
+               :                    +- AdaptiveSparkPlan isFinalPlan=true
+                                    +- == Final Plan ==
+                                       ShuffleQueryStage 0
+                                       +- Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=1622]
+                                          +- *(1) Scan ExistingRDD[k#2168,val#2169L]
+                                    +- == Initial Plan ==
+                                       Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=1588]
+                                       +- Scan ExistingRDD[k#2168,val#2169L]
+               +- Sort [k#2182 ASC NULLS FIRST], false, 0
+                  +- Exchange hashpartitioning(k#2182, 8), ENSURE_REQUIREMENTS, [plan_id=1735]
+                     +- Filter isnotnull(k#2182)
+                        +- InMemoryTableScan [k#2182, weight#2183L], [isnotnull(k#2182)]
+                              +- InMemoryRelation [k#2182, weight#2183L], StorageLevel(disk, memory, deserialized, 1 replicas)
+                                    +- AdaptiveSparkPlan isFinalPlan=true
+                                    +- == Final Plan ==
+                                       ShuffleQueryStage 0
+                                       +- Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=1676]
+                                          +- *(1) Scan ExistingRDD[k#2182,weight#2183L]
+                                    +- == Initial Plan ==
+                                       Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=1596]
+                                       +- Scan ExistingRDD[k#2182,weight#2183L]
+
+
+=== AQE Skew s=2.0 (skew_active=True) ===
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   *(6) HashAggregate(keys=[], functions=[count(1), sum(weight#2446L)], output=[count(1)#2581L, sum(weight)#2582L])
+   +- ShuffleQueryStage 4
+      +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=2346]
+         +- *(5) HashAggregate(keys=[], functions=[partial_count(1), partial_sum(weight#2446L)], output=[count#2647L, sum#2648L])
+            +- *(5) Project [weight#2446L]
+               +- *(5) SortMergeJoin(skew=true) [k#2431], [k#2445], Inner
+                  :- *(3) Sort [k#2431 ASC NULLS FIRST], false, 0
+                  :  +- AQEShuffleRead skewed
+                  :     +- ShuffleQueryStage 2
+                  :        +- Exchange hashpartitioning(k#2431, 8), ENSURE_REQUIREMENTS, [plan_id=2222]
+                  :           +- *(1) Filter isnotnull(k#2431)
+                  :              +- TableCacheQueryStage 0
+                  :                 +- InMemoryTableScan [k#2431], [isnotnull(k#2431)]
+                  :                       +- InMemoryRelation [k#2431, val#2432L], StorageLevel(disk, memory, deserialized, 1 replicas)
+                  :                             +- AdaptiveSparkPlan isFinalPlan=true
+                                                +- == Final Plan ==
+                                                   ShuffleQueryStage 0
+                                                   +- Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=2019]
+                                                      +- *(1) Scan ExistingRDD[k#2431,val#2432L]
+                                                +- == Initial Plan ==
+                                                   Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=1985]
+                                                   +- Scan ExistingRDD[k#2431,val#2432L]
+                  +- *(4) Sort [k#2445 ASC NULLS FIRST], false, 0
+                     +- AQEShuffleRead
+                        +- ShuffleQueryStage 3
+                           +- Exchange hashpartitioning(k#2445, 8), ENSURE_REQUIREMENTS, [plan_id=2233]
+                              +- *(2) Filter isnotnull(k#2445)
+                                 +- TableCacheQueryStage 1
+                                    +- InMemoryTableScan [k#2445, weight#2446L], [isnotnull(k#2445)]
+                                          +- InMemoryRelation [k#2445, weight#2446L], StorageLevel(disk, memory, deserialized, 1 replicas)
+                                                +- AdaptiveSparkPlan isFinalPlan=true
+                                                +- == Final Plan ==
+                                                   ShuffleQueryStage 0
+                                                   +- Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=2073]
+                                                      +- *(1) Scan ExistingRDD[k#2445,weight#2446L]
+                                                +- == Initial Plan ==
+                                                   Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=1993]
+                                                   +- Scan ExistingRDD[k#2445,weight#2446L]
++- == Initial Plan ==
+   HashAggregate(keys=[], functions=[count(1), sum(weight#2446L)], output=[count(1)#2581L, sum(weight)#2582L])
+   +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=2139]
+      +- HashAggregate(keys=[], functions=[partial_count(1), partial_sum(weight#2446L)], output=[count#2647L, sum#2648L])
+         +- Project [weight#2446L]
+            +- SortMergeJoin [k#2431], [k#2445], Inner
+               :- Sort [k#2431 ASC NULLS FIRST], false, 0
+               :  +- Exchange hashpartitioning(k#2431, 8), ENSURE_REQUIREMENTS, [plan_id=2131]
+               :     +- Filter isnotnull(k#2431)
+               :        +- InMemoryTableScan [k#2431], [isnotnull(k#2431)]
+               :              +- InMemoryRelation [k#2431, val#2432L], StorageLevel(disk, memory, deserialized, 1 replicas)
+               :                    +- AdaptiveSparkPlan isFinalPlan=true
+                                    +- == Final Plan ==
+                                       ShuffleQueryStage 0
+                                       +- Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=2019]
+                                          +- *(1) Scan ExistingRDD[k#2431,val#2432L]
+                                    +- == Initial Plan ==
+                                       Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=1985]
+                                       +- Scan ExistingRDD[k#2431,val#2432L]
+               +- Sort [k#2445 ASC NULLS FIRST], false, 0
+                  +- Exchange hashpartitioning(k#2445, 8), ENSURE_REQUIREMENTS, [plan_id=2132]
+                     +- Filter isnotnull(k#2445)
+                        +- InMemoryTableScan [k#2445, weight#2446L], [isnotnull(k#2445)]
+                              +- InMemoryRelation [k#2445, weight#2446L], StorageLevel(disk, memory, deserialized, 1 replicas)
+                                    +- AdaptiveSparkPlan isFinalPlan=true
+                                    +- == Final Plan ==
+                                       ShuffleQueryStage 0
+                                       +- Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=2073]
+                                          +- *(1) Scan ExistingRDD[k#2445,weight#2446L]
+                                    +- == Initial Plan ==
+                                       Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=1993]
+                                       +- Scan ExistingRDD[k#2445,weight#2446L]
+
