@@ -131,8 +131,8 @@ Executed on Apache Spark **3.5.4** in `local[*]` mode with `StageMetricsCollecto
 
 ### 6.3 Honest `<5%` Scan Overhead Evaluation
 
-- **Pure Python:** Maintaining CMS + HLL + Reservoir in interpreted Python loops adds **2,005%–3,059%** overhead relative to a native C-backed `collections.Counter` (`0.37–0.46s` vs `0.013–0.020s` for 100k keys). Thus, the `<5%` scan overhead target is **not met in pure Python**.
-- **JVM Scala Extension (`HeavyKeySketchProfiler.profileColumn`):** On 150,000 rows in Spark 3.5.4, the cold first call ($s=0.5$) took **1.358s** vs `0.768s` (`+76.84%`) due to JVM JIT warmup. Once JIT-warmed ($s \in \{1.0, 1.5, 2.0\}$), the Scala sketch scan completed in **0.0441s–0.0654s**, outperforming the Py4J `df.rdd.count()` baseline (`0.3137s–0.3291s`).
+- **Pure Python:** Maintaining CMS + HLL + Reservoir in interpreted Python loops adds **2,004.95%–3,058.53%** overhead relative to a native C-backed `collections.Counter` (`tuning_test_selected.csv`: `test_default` mean **2,620.47%**, median **2,613.84%**; `test_selected_best_val` mean **2,547.84%**, median **2,637.84%**). Thus, the `<5%` scan overhead target is **not met in pure Python**.
+- **JVM Scala Extension (`HeavyKeySketchProfiler.profileColumn`):** On 150,000 rows in Spark 3.5.4 (`spark35_jvm_scan_overhead.csv`: mean **-43.68%**, median **-82.81%**), the cold first call ($s=0.5$) took **1.358s** vs `0.768s` (`+76.84%`) due to JVM JIT warmup, while JIT-warmed calls ($s \in \{1.0, 1.5, 2.0\}$) completed in **0.0441s–0.0654s** vs `0.3137s–0.3291s` for `df.rdd.count()` across Py4J. Because `df.rdd.count()` includes Py4J overhead rather than an isolated pure-Scala non-sketch scan loop, `<5%` overhead vs. a pure-JVM scan is **not independently verified** by this measurement.
 
 ---
 
@@ -149,5 +149,7 @@ From `join_salting_correctness.csv` and `fp_fn_impact_analysis.csv`:
 ## 8. Limitations & Honest Disclosures
 
 1. **Local Mode (`local[*]`):** All Spark 3.5.4 benchmarks ran on a single machine in `local[*]` mode, not a multi-node standalone cluster. Without cross-node network I/O, extra shuffle bytes from salting/replication often outweigh straggler reduction in wall-clock time.
-2. **BPAG Approximation:** Because the Springer PDF is paywalled, `BPAGPartitioner` is a documented approximation rather than a byte-identical reproduction of Yang et al.'s Spark 2.4.8 `ShuffleManager`.
-3. **Pure-Python vs. JVM Overhead:** The `<5%` scan overhead target requires compiled JVM/native execution (as demonstrated by the JIT-warmed Scala extension) and is not achievable in pure-Python per-record loops.
+2. **AQE Skew-Split Trigger Threshold:** Although `spark.sql.adaptive.enabled=true` and `spark.sql.adaptive.skewJoin.enabled=true` were active in the AQE Spark session, total shuffle volume at $N=150{,}000$ (~68 KB to 2.1 MB across 8 partitions) stayed below `skewedPartitionThresholdInBytes=128KB` per partition, so AQE shuffle bytes matched Default identically and AQE skew-join splitting did not trigger at this data size.
+3. **BPAG Approximation:** Because the Springer PDF is paywalled, `BPAGPartitioner` is a documented approximation rather than a byte-identical reproduction of Yang et al.'s Spark 2.4.8 `ShuffleManager`.
+4. **Pure-Python vs. JVM Overhead:** The `<5%` scan overhead target was **not met** in pure Python and remains **unverified against an isolated pure-Scala non-sketch scan** (though warmed Scala `HeavyKeySketchProfiler` scans run in 44–65 ms on 150k rows).
+
