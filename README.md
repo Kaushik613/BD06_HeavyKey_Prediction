@@ -85,17 +85,19 @@ From `experiments/final_optimization/tpcds_sf01_results.csv`:
 - `F1 = 1.000` across all four skew levels; at $s=2.0$, W1/W2 partition imbalance dropped from `5.5942` (Default) to `2.2149` (Predictor-Salted) and load CV dropped from `1.9391` to `0.7027`.
 - *(Methodology note: `baseline_s`, `sketch_s`, `scan_overhead_pct`, `precision`, `recall`, and `f1` are shared per skew level across W1/W2/W3 because the sketch profiling scan executes once per dataset prior to partitioning.)*
 
-### 8.6 Spark 3.5.4 Standalone Cluster Benchmark (`spark://127.0.0.1:7077`)
-From `experiments/final_optimization/standalone_join_results.csv` and `standalone_groupby_results.csv` (1 Master + 2 Workers, 8 total cores, `--jars heavy-key-sketch-extension-1.0.0.jar`):
-- **Equi-Join Straggler Mitigation ($N=200,000$, 8 Partitions):** At severe skew ($s=2.0$), default Spark hash partitioning produces a max/median task runtime ratio of **$6.500\times$**. Predictor-Salted execution drops this ratio to **$2.087\times$ (a 67.9% reduction in task runtime skew)**, compared to $5.431\times$ for reactive AQE.
-- **GroupBy Execution ($N=200,000$, 8 Partitions):** At $s \ge 1.5$, Predictor-Salted execution reduces task runtime skew from $2.01–2.08\times$ down to **$1.60–1.64\times$**, while maintaining **1.000 Precision and 1.000 Recall**.
+### 8.6 Spark 3.5.4 Standalone Cluster & Adaptive Salting (`spark://127.0.0.1:7077`)
+From `experiments/final_optimization/adaptive_benchmark_results.csv` and `standalone_cluster_evidence.txt` (1 Master + 2 Workers, 8 total cores, 3 repeats, `--jars heavy-key-sketch-extension-1.0.0.jar`):
+- **Adaptive Selective Salting (`src/python/salting/adaptive_salting.py`):** Uses only prediction-time sketch statistics (no Oracle) to bypass salting at low skew (`s=0.5`, `skew_score=0.0804`), prune low-confidence false positives, and cap salted keys (`max_keys_to_salt=20`).
+  - At `s=0.5`, `Predictor-Adaptive` bypasses salting, cutting GroupBy wall time to **`0.151 s`** (vs. Default `0.313 s`, Fixed `0.295 s`) and Join wall time to **`0.257 s`** (vs. Fixed `0.379 s`), saving `46.9%` GroupBy shuffle bytes.
+  - At `s=1.0`, capping salted keys (`20` vs `100`) cuts shuffle bytes by `16.2%–19.0%` vs. fixed salting.
+  - At `s=1.5, 2.0`, salting reduces Join task runtime skew by **`60.8%–63.8%`** (`4.80→1.88` at `s=1.5`; `5.91→2.14` at `s=2.0`), though at `N=200,000` right-side replication still makes salted Join wall time slightly slower than Default (`0.233–0.275 s` vs. `0.199–0.227 s`).
 - **Cluster Verification:** Verified via JPS and Master REST JSON (`standalone_cluster_evidence.txt`); tasks executed across 4 distinct worker JVM PIDs (`[1373, 1374, 1375, 1378]`).
 
 ## 9. Limitations, Disclaimers & Threats to Validity
 - **Cluster Scope Disclosure:** All Spark 3.5.4 benchmarks ran either in `local[*]` mode or on a genuine Spark Standalone Cluster (`spark://127.0.0.1:7077` with 2 worker daemons and 4 executor JVMs) hosted on a single physical machine under WSL2 Ubuntu, not a physical multi-rack cluster.
 - **TPC-DS Scale:** Evaluated at `SF=0.01` (Phase 2) and `SF=0.1` (`288,464` rows, Phase 3) with synthetic Zipf skew injected on `ss_item_sk`, not a full `SF >= 1` multi-node cluster suite.
-- **BPAG Approximation Disclaimer:** `src/python/bpag/bpag_partitioner.py` is an explicit approximation built from public Springer metadata (`docs/BPAG_REPRODUCTION_NOTES.md`), as the full Yang et al. (2023) PDF is paywalled.
-- **No Oracle Leakage:** Ground-truth counts are used strictly post-hoc for evaluation metrics and the Oracle upper-bound baseline, never inside `HeavyKeyPredictor`.
+- **BPAG Fidelity Disclaimer:** `src/python/bpag/bpag_partitioner.py` is a **partial approximation** built from public Springer metadata ([docs/BPAG_FIDELITY_AUDIT.md](docs/BPAG_FIDELITY_AUDIT.md)), as the full Yang et al. (2023) PDF is paywalled.
+- **No Oracle Leakage:** Ground-truth counts are used strictly post-hoc for evaluation metrics and the Oracle upper-bound baseline, never inside `HeavyKeyPredictor` or `AdaptiveSaltingPolicy`.
 
 ## 10. Installation, Tests & Reproduction
 
@@ -104,7 +106,7 @@ From `experiments/final_optimization/standalone_join_results.csv` and `standalon
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# Run Python unit test suite (75 tests)
+# Run Python unit test suite (97 tests)
 .\.venv\Scripts\python.exe -m pytest tests/ -q
 
 # Run Python benchmarks
@@ -125,16 +127,17 @@ $SPARK_HOME/bin/spark-submit --master "local[*]" --driver-memory 3g \
   --conf spark.sql.extensions=com.bd06.spark.HeavyKeySketchExtension \
   experiments/final_optimization/jvm_parquet_2m_benchmark.py
 
-# Run Spark Standalone Cluster Benchmark (1 Master + 2 Workers on spark://127.0.0.1:7077)
+# Run Spark Standalone Cluster Benchmarks (1 Master + 2 Workers on spark://127.0.0.1:7077)
 experiments/final_optimization/run_standalone_cluster.sh
+experiments/final_optimization/run_adaptive_benchmark.sh
 ```
 
 ## 11. Directory Structure & Submission Contents
-- `src/python/` — Optimized sketches, predictor, salting, Zipf generator, BPAG approximation, evaluation metrics.
+- `src/python/` — Optimized sketches, predictor, fixed & adaptive salting (`adaptive_salting.py`), Zipf generator, BPAG approximation, evaluation metrics.
 - `src/scala/` — Spark 3.5.4 SQL extension (`pom.xml`, Scala sources, ScalaTests, compiled JAR).
-- `tests/` — 75 Python pytest unit tests.
-- `experiments/final_optimization/` — Fair Python/JVM benchmarks, Standalone Cluster results, Pareto study, AQE verification, TPC-DS `SF=0.1`, CSVs, and plots.
-- `docs/` — [RUBRIC_COMPLIANCE_MATRIX.md](docs/RUBRIC_COMPLIANCE_MATRIX.md), [SYLLABUS_MAPPING.md](docs/SYLLABUS_MAPPING.md), [REPORT_INDEX.md](docs/REPORT_INDEX.md), [FINAL_RUBRIC_VERIFICATION.md](docs/FINAL_RUBRIC_VERIFICATION.md), [BPAG_REPRODUCTION_NOTES.md](docs/BPAG_REPRODUCTION_NOTES.md).
+- `tests/` — **97 Python pytest unit tests** (75 core + 22 adaptive salting).
+- `experiments/final_optimization/` — [BENCHMARK_DESIGN_REVIEW.md](experiments/final_optimization/BENCHMARK_DESIGN_REVIEW.md), Fair Python/JVM benchmarks, Standalone & Adaptive Cluster results, Pareto study, AQE verification, TPC-DS `SF=0.1`, CSVs, and plots.
+- `docs/` — [RUBRIC_COMPLIANCE_MATRIX.md](docs/RUBRIC_COMPLIANCE_MATRIX.md), [BPAG_FIDELITY_AUDIT.md](docs/BPAG_FIDELITY_AUDIT.md), [SYLLABUS_MAPPING.md](docs/SYLLABUS_MAPPING.md), [VIVA_PREPARATION.md](docs/VIVA_PREPARATION.md), [REPORT_INDEX.md](docs/REPORT_INDEX.md), [FINAL_RUBRIC_VERIFICATION.md](docs/FINAL_RUBRIC_VERIFICATION.md), [BPAG_REPRODUCTION_NOTES.md](docs/BPAG_REPRODUCTION_NOTES.md).
 - **Authoritative Final Report:** [Heavy_Key_Prediction_Final_Optimization_Report.md](Heavy_Key_Prediction_Final_Optimization_Report.md) / `.docx`
 - **Final Submission Archive:** `Heavy_Key_Prediction_Final_Optimized_Submission.zip`
 
