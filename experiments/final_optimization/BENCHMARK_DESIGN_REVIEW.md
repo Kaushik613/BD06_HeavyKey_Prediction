@@ -182,8 +182,10 @@ for strategy in strategies:
 
 | File | Contents |
 |---|---|
-| `adaptive_benchmark_results.csv` | Adaptive vs. fixed salting comparison (all 4 skews, GroupBy + Join) |
+| `remediation_adaptive_benchmark_results.csv` | Latest adaptive per-key proportional salting vs. fixed-8 comparison (Spark 3.5.4, all 4 skews, GroupBy + Join) |
+| `remediation_smoke_results.csv` | Small-N (`10,000`) correctness + adaptive per-key salting verification |
+| `adaptive_benchmark_results.csv` | Historical adaptive benchmark (bypass + key-cap with fixed-8 Spark factor, preserved) |
+| `smoke_test_results.csv` | Historical smoke test results (preserved) |
 | `standalone_groupby_results.csv` | Previous GroupBy results (preserved, not overwritten) |
 | `standalone_join_results.csv` | Previous Join results (preserved, not overwritten) |
 | `standalone_tpcds_sf01_results.csv` | TPC-DS results (preserved, not overwritten) |
-| `smoke_test_results.csv` | Small-N correctness + adaptive bypass verification |

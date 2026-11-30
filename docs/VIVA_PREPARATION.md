@@ -253,9 +253,9 @@ The `AdaptiveSaltingPolicy` decides whether to salt and how aggressively, using 
 1. **Bypass condition:** If the skew score (estimated heavy-key load fraction) < `min_skew_score` threshold → no salting (default partitioning is cheaper).
 2. **Confidence filter:** Only salt keys with confidence score ≥ `min_confidence` → eliminates false positives.
 3. **Cap:** At most `max_keys_to_salt` distinct keys salted → prevents right-side replication explosion.
-4. **Proportional salt factor:** Heavier keys get higher salt factors; moderate keys get lower factors → reduces wasted replication.
+4. **Proportional per-key salt factor in Spark:** `build_adaptive_salted_df()` and `build_adaptive_replicated_dim_df()` use a Spark SQL `create_map` + `pmod`/`sequence` expression so each key receives its own proportional salt factor (e.g., `key_0:8, key_1:4, key_2:3`), reducing shuffle bytes by `7.5%–20.9%` compared to fixed-8 salting while keeping non-heavy and `NULL` keys unsalted.
 
-**Why needed:** At low Zipf skew (s=0.5) and small N, our fixed-factor predictor salted many keys unnecessarily, increasing shuffle bytes and wall time by 40%. The adaptive policy bypasses salting when the skew is insufficient to justify the overhead.
+**Why needed:** At low Zipf skew (s=0.5) and small N, our fixed-factor predictor salted many keys unnecessarily, increasing shuffle bytes and wall time. The adaptive policy bypasses salting when skew is insufficient and scales replication proportionally when skew is high.
 
 ---
 

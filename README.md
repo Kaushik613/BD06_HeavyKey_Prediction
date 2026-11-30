@@ -85,28 +85,32 @@ From `experiments/final_optimization/tpcds_sf01_results.csv`:
 - `F1 = 1.000` across all four skew levels; at $s=2.0$, W1/W2 partition imbalance dropped from `5.5942` (Default) to `2.2149` (Predictor-Salted) and load CV dropped from `1.9391` to `0.7027`.
 - *(Methodology note: `baseline_s`, `sketch_s`, `scan_overhead_pct`, `precision`, `recall`, and `f1` are shared per skew level across W1/W2/W3 because the sketch profiling scan executes once per dataset prior to partitioning.)*
 
-### 8.6 Spark 3.5.4 Standalone Cluster & Adaptive Salting (`spark://127.0.0.1:7077`)
-From `experiments/final_optimization/adaptive_benchmark_results.csv` and `standalone_cluster_evidence.txt` (1 Master + 2 Workers, 8 total cores, 3 repeats, `--jars heavy-key-sketch-extension-1.0.0.jar`):
-- **Adaptive Selective Salting (`src/python/salting/adaptive_salting.py`):** Uses only prediction-time sketch statistics (no Oracle) to bypass salting at low skew (`s=0.5`, `skew_score=0.0804`), prune low-confidence false positives, and cap salted keys (`max_keys_to_salt=20`).
-  - At `s=0.5`, `Predictor-Adaptive` bypasses salting, cutting GroupBy wall time to **`0.151 s`** (vs. Default `0.313 s`, Fixed `0.295 s`) and Join wall time to **`0.257 s`** (vs. Fixed `0.379 s`), saving `46.9%` GroupBy shuffle bytes.
-  - At `s=1.0`, capping salted keys (`20` vs `100`) cuts shuffle bytes by `16.2%–19.0%` vs. fixed salting.
-  - At `s=1.5, 2.0`, salting reduces Join task runtime skew by **`60.8%–63.8%`** (`4.80→1.88` at `s=1.5`; `5.91→2.14` at `s=2.0`), though at `N=200,000` right-side replication still makes salted Join wall time slightly slower than Default (`0.233–0.275 s` vs. `0.199–0.227 s`).
+### 8.6 Spark 3.5.4 Standalone Cluster & Adaptive Per-Key Salting (`spark://127.0.0.1:7077`)
+From `experiments/final_optimization/remediation_adaptive_benchmark_results.csv` (Spark `3.5.4`, 1 Master + 2 Workers, 8 total cores, 3 repeats, `--jars heavy-key-sketch-extension-1.0.0.jar`; historical fixed-only run preserved in `adaptive_benchmark_results.csv`):
+- **Adaptive Per-Key Proportional Salting (`src/python/salting/adaptive_salting.py`):** Uses only prediction-time sketch statistics (no Oracle) via `build_adaptive_salted_df()` and `build_adaptive_replicated_dim_df()` to bypass salting at low skew (`s=0.5`, `skew_score=0.0804`), prune low-confidence false positives, cap salted keys (`max_keys_to_salt=20`), and assign per-key proportional salt factors (`2–8`, e.g. `s=2.0`: `key_0:8, key_1:4, key_2:3, key_3:2, key_4:2`).
+  - At `s=0.5`, `Predictor-Adaptive` bypasses salting, cutting GroupBy wall time to **`0.173 s`** (vs. Default `0.366 s`, Fixed `0.335 s`) and Join wall time to **`0.287 s`** (vs. Default `0.469 s`, Fixed `0.384 s`).
+  - At `s=1.0, 1.5, 2.0`, per-key proportional factors cut Join shuffle bytes by **`20.9%`** (`s=1.0`), **`13.6%`** (`s=1.5`), and **`7.5%`** (`s=2.0`) vs. fixed-8 salting (`Predictor-Fixed`), and reduce `s=2.0` Join task skew from `7.19` (Default) and `5.67` (AQE) down to **`2.70`** (`-62.4%`).
+  - **Honest Trade-off:** At `N=200,000`, `Predictor-Adaptive` still runs slower in wall time than `Default` at `s=1.0, 1.5, 2.0` (`0.248–0.327 s` vs. `0.197–0.254 s` Join; `0.180–0.262 s` vs. `0.110–0.171 s` GroupBy) because stage times are sub-second (~`0.11–0.25 s`) and dimension-side replication cost outweighs straggler savings.
 - **Cluster Verification:** Verified via JPS and Master REST JSON (`standalone_cluster_evidence.txt`); tasks executed across 4 distinct worker JVM PIDs (`[1373, 1374, 1375, 1378]`).
 
 ## 9. Limitations, Disclaimers & Threats to Validity
 - **Cluster Scope Disclosure:** All Spark 3.5.4 benchmarks ran either in `local[*]` mode or on a genuine Spark Standalone Cluster (`spark://127.0.0.1:7077` with 2 worker daemons and 4 executor JVMs) hosted on a single physical machine under WSL2 Ubuntu, not a physical multi-rack cluster.
-- **TPC-DS Scale:** Evaluated at `SF=0.01` (Phase 2) and `SF=0.1` (`288,464` rows, Phase 3) with synthetic Zipf skew injected on `ss_item_sk`, not a full `SF >= 1` multi-node cluster suite.
+- **TPC-DS & Synthetic Skew Scope:** Evaluated at `SF=0.01` (Phase 2) and `SF=0.1` (`288,464` rows, Phase 3) with synthetic Zipf skew injected on `ss_item_sk`, not a full `SF >= 1` multi-node cluster suite or production workload.
 - **BPAG Fidelity Disclaimer:** `src/python/bpag/bpag_partitioner.py` is a **partial approximation** built from public Springer metadata ([docs/BPAG_FIDELITY_AUDIT.md](docs/BPAG_FIDELITY_AUDIT.md)), as the full Yang et al. (2023) PDF is paywalled.
 - **No Oracle Leakage:** Ground-truth counts are used strictly post-hoc for evaluation metrics and the Oracle upper-bound baseline, never inside `HeavyKeyPredictor` or `AdaptiveSaltingPolicy`.
 
 ## 10. Installation, Tests & Reproduction
 
+**Environment Separation:**
+- **Windows Python Environment (`.venv`, Python `3.13.5`):** Runs pure-Python unit tests (`100` non-Spark tests), pure-Python sketch/Pareto/TPC-DS benchmarks, DOCX generation, and submission ZIP packaging. `requirements.txt` pins `pyspark==3.5.4` for Spark version consistency.
+- **WSL2 Ubuntu Spark Environment (`.venv-wsl` Python `3.12.3` + Spark `3.5.4` + Scala `2.12.18` + Java `17`):** Executes all Spark `3.5.4` Standalone, Pure-JVM, AQE, and live PySpark DataFrame tests/benchmarks via `spark-submit`.
+
 ```powershell
-# Setup Python environment (Python 3.13.5)
+# Setup Python environment (Windows Python 3.13.5)
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# Run Python unit test suite (97 tests)
+# Run Python unit test suite (100 passed; 3 Spark worker tests verified in WSL2 Spark 3.5.4)
 .\.venv\Scripts\python.exe -m pytest tests/ -q
 
 # Run Python benchmarks
@@ -133,9 +137,9 @@ experiments/final_optimization/run_adaptive_benchmark.sh
 ```
 
 ## 11. Directory Structure & Submission Contents
-- `src/python/` — Optimized sketches, predictor, fixed & adaptive salting (`adaptive_salting.py`), Zipf generator, BPAG approximation, evaluation metrics.
+- `src/python/` — Optimized sketches, predictor, fixed & adaptive per-key salting (`adaptive_salting.py`), Zipf generator, BPAG approximation, evaluation metrics.
 - `src/scala/` — Spark 3.5.4 SQL extension (`pom.xml`, Scala sources, ScalaTests, compiled JAR).
-- `tests/` — **97 Python pytest unit tests** (75 core + 22 adaptive salting).
+- `tests/` — **103 Python pytest tests** (100 pure-Python tests passing on Windows + 3 live Spark 3.5.4 per-key DataFrame tests verified in WSL2).
 - `experiments/final_optimization/` — [BENCHMARK_DESIGN_REVIEW.md](experiments/final_optimization/BENCHMARK_DESIGN_REVIEW.md), Fair Python/JVM benchmarks, Standalone & Adaptive Cluster results, Pareto study, AQE verification, TPC-DS `SF=0.1`, CSVs, and plots.
 - `docs/` — [RUBRIC_COMPLIANCE_MATRIX.md](docs/RUBRIC_COMPLIANCE_MATRIX.md), [BPAG_FIDELITY_AUDIT.md](docs/BPAG_FIDELITY_AUDIT.md), [SYLLABUS_MAPPING.md](docs/SYLLABUS_MAPPING.md), [VIVA_PREPARATION.md](docs/VIVA_PREPARATION.md), [REPORT_INDEX.md](docs/REPORT_INDEX.md), [FINAL_RUBRIC_VERIFICATION.md](docs/FINAL_RUBRIC_VERIFICATION.md), [BPAG_REPRODUCTION_NOTES.md](docs/BPAG_REPRODUCTION_NOTES.md).
 - **Authoritative Final Report:** [Heavy_Key_Prediction_Final_Optimization_Report.md](Heavy_Key_Prediction_Final_Optimization_Report.md) / `.docx`

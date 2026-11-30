@@ -322,3 +322,217 @@ class TestSaltDecision:
             assert d.skew_score > 0.0
             assert 0.0 <= d.estimated_max_key_fraction <= 1.0
             assert d.rationale != ""
+
+
+# ---------------------------------------------------------------------------
+# Spark DataFrame per-key proportional salting tests
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def spark_local():
+    pytest.importorskip("pyspark")
+    from pyspark.sql import SparkSession
+    import os
+    import sys
+
+    os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+    os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
+    spark = (
+        SparkSession.builder
+        .appName("BD06-AdaptiveSaltingTests")
+        .master("local[1]")
+        .config("spark.ui.enabled", "false")
+        .config("spark.sql.shuffle.partitions", "2")
+        .getOrCreate()
+    )
+    spark.sparkContext.setLogLevel("ERROR")
+    try:
+        # Probe Python worker IPC (Windows sandbox / PySpark 4+Win11 may fail to spawn Python worker)
+        spark.createDataFrame([(1,)], ["_probe"]).collect()
+    except Exception as exc:
+        spark.stop()
+        if sys.platform == "win32":
+            pytest.skip(f"Windows PySpark Python worker unavailable ({type(exc).__name__}); verified under WSL2 Spark 3.5.4")
+        raise
+    yield spark
+    spark.stop()
+
+
+class TestPurePythonPerKeyProportionalSalting:
+    """Pure-Python verification of per-key factors, salt ranges, nulls, and correctness."""
+
+    def test_different_keys_receive_different_factors_and_valid_ranges(self) -> None:
+        keys = ["hot"] * 8000 + ["warm"] * 1200 + [f"cold_{i}" for i in range(400)] * 2
+        predictor = _build(keys)
+        policy = AdaptiveSaltingPolicy(
+            predictor, min_confidence=0.2, min_skew_score=0.05, base_salt_factor=8
+        )
+        decision = policy.decide()
+        assert decision.bypass is False
+        assert decision.heavy_keys["hot"] == 8
+        assert 2 <= decision.heavy_keys["warm"] < decision.heavy_keys["hot"]
+        assert "cold_0" not in decision.heavy_keys
+        assert decision.salt_factor_for("cold_0") == 1
+
+    def test_null_and_non_heavy_keys_in_decision_lookup(self) -> None:
+        decision = SaltDecision(
+            bypass=False, heavy_keys={"hot": 6, "warm": 3}, total_keys_salted=2,
+            estimated_max_key_fraction=0.5, skew_score=0.7, rationale="test",
+        )
+        assert decision.salt_factor_for("hot") == 6
+        assert decision.salt_factor_for("warm") == 3
+        assert decision.salt_factor_for("normal") == 1
+        assert decision.salt_factor_for(None) == 1  # type: ignore[arg-type]
+
+    def test_proportional_join_and_groupby_equivalence(self) -> None:
+        from collections import Counter
+        from src.python.salting.salting_strategy import SaltingStrategy
+
+        decision = SaltDecision(
+            bypass=False, heavy_keys={"k1": 6, "k2": 2}, total_keys_salted=2,
+            estimated_max_key_fraction=0.5, skew_score=0.8, rationale="test",
+        )
+        left = [(i, "k1") for i in range(18)] + [(100 + i, "k2") for i in range(8)] + [(200 + i, "k3") for i in range(4)]
+        dim = {"k1": 10, "k2": 20, "k3": 30}
+
+        salted_left = []
+        for row_id, k in left:
+            f = decision.salt_factor_for(k)
+            sk = f"{k}_salt_{row_id % f}" if f > 1 else k
+            salted_left.append((k, sk))
+
+        rep_dim = {}
+        for k, val in dim.items():
+            f = decision.salt_factor_for(k)
+            if f > 1:
+                for i in range(f):
+                    rep_dim[f"{k}_salt_{i}"] = val
+            else:
+                rep_dim[k] = val
+
+        # Dimension replication count: 6 + 2 + 1 = 9 (not 6*2 + 1 = 13)
+        assert len(rep_dim) == 9
+        # GroupBy two-phase equivalence
+        partial = Counter(sk for _, sk in salted_left)
+        gb_final = Counter()
+        for sk, cnt in partial.items():
+            orig = sk.split("_salt_")[0]
+            gb_final[orig] += cnt
+        assert gb_final == Counter(k for _, k in left)
+        # Join equivalence
+        assert sum(rep_dim[sk] for _, sk in salted_left) == sum(dim[k] for _, k in left)
+        # Fixed SaltingStrategy remains independent
+        fixed = SaltingStrategy({"k1", "k2"}, salt_factor=8, seed=42)
+        assert len(fixed.get_unsalt_keys("k1")) == 8
+        assert len(fixed.get_unsalt_keys("k2")) == 8
+
+
+class TestSparkPerKeySalting:
+    def test_per_key_factor_assignment_and_salt_ranges(self, spark_local) -> None:
+        from src.python.salting.adaptive_salting import build_adaptive_salted_df
+
+        decision = SaltDecision(
+            bypass=False,
+            heavy_keys={"hot_a": 5, "warm_b": 3},
+            total_keys_salted=2,
+            estimated_max_key_fraction=0.5,
+            skew_score=0.7,
+            rationale="test",
+        )
+        rows = (
+            [(i, "hot_a") for i in range(20)]
+            + [(100 + i, "warm_b") for i in range(15)]
+            + [(200 + i, "cold_c") for i in range(5)]
+            + [(300, None)]
+        )
+        df = spark_local.createDataFrame(rows, ["_row_id", "key"])
+        sdf = build_adaptive_salted_df(df, "key", decision).collect()
+
+        hot_salts = {r["salted_key"] for r in sdf if r["key"] == "hot_a"}
+        warm_salts = {r["salted_key"] for r in sdf if r["key"] == "warm_b"}
+        cold_salts = {r["salted_key"] for r in sdf if r["key"] == "cold_c"}
+        null_salts = [r["salted_key"] for r in sdf if r["key"] is None]
+
+        assert hot_salts == {f"hot_a_salt_{i}" for i in range(5)}
+        assert warm_salts == {f"warm_b_salt_{i}" for i in range(3)}
+        assert cold_salts == {"cold_c"}
+        assert null_salts == [None]
+
+    def test_bypass_and_empty_decision_preserve_keys(self, spark_local) -> None:
+        from src.python.salting.adaptive_salting import (
+            build_adaptive_replicated_dim_df,
+            build_adaptive_salted_df,
+        )
+
+        bypass_dec = SaltDecision(
+            bypass=True, heavy_keys={"hot_a": 4}, total_keys_salted=1,
+            estimated_max_key_fraction=0.1, skew_score=0.05, rationale="bypass",
+        )
+        empty_dec = SaltDecision(
+            bypass=False, heavy_keys={}, total_keys_salted=0,
+            estimated_max_key_fraction=0.0, skew_score=0.0, rationale="empty",
+        )
+        df = spark_local.createDataFrame([(0, "hot_a"), (1, "cold_c"), (2, None)], ["_row_id", "key"])
+        for dec in (bypass_dec, empty_dec):
+            s_out = [(r["key"], r["salted_key"]) for r in build_adaptive_salted_df(df, "key", dec).collect()]
+            d_out = [(r["key"], r["salted_key"]) for r in build_adaptive_replicated_dim_df(df, "key", dec).collect()]
+            assert s_out == [("hot_a", "hot_a"), ("cold_c", "cold_c"), (None, None)]
+            assert d_out == [("hot_a", "hot_a"), ("cold_c", "cold_c"), (None, None)]
+
+    def test_dimension_replication_and_groupby_join_correctness(self, spark_local) -> None:
+        from pyspark.sql import functions as F
+        from src.python.salting.adaptive_salting import (
+            build_adaptive_replicated_dim_df,
+            build_adaptive_salted_df,
+        )
+        from src.python.salting.salting_strategy import SaltingStrategy
+
+        decision = SaltDecision(
+            bypass=False,
+            heavy_keys={"k1": 6, "k2": 2},
+            total_keys_salted=2,
+            estimated_max_key_fraction=0.5,
+            skew_score=0.8,
+            rationale="multi-factor",
+        )
+        left_rows = (
+            [(i, "k1") for i in range(18)]
+            + [(100 + i, "k2") for i in range(8)]
+            + [(200 + i, "k3") for i in range(4)]
+            + [(300, None)]
+        )
+        dim_rows = [("k1", 10), ("k2", 20), ("k3", 30), (None, 99)]
+        left_df = spark_local.createDataFrame(left_rows, ["_row_id", "key"])
+        dim_df = spark_local.createDataFrame(dim_rows, ["dim_key", "dim_val"])
+
+        # 1. Dimension replication counts: k1->6, k2->2, k3->1, None->1
+        rep_dim = build_adaptive_replicated_dim_df(dim_df, "dim_key", decision)
+        rep_rows = rep_dim.collect()
+        assert sum(1 for r in rep_rows if r["dim_key"] == "k1") == 6
+        assert sum(1 for r in rep_rows if r["dim_key"] == "k2") == 2
+        assert sum(1 for r in rep_rows if r["dim_key"] == "k3") == 1
+        assert sum(1 for r in rep_rows if r["dim_key"] is None) == 1
+
+        # 2. GroupBy correctness (including null key)
+        salted_left = build_adaptive_salted_df(left_df, "key", decision)
+        gb_expected = {r["key"]: int(r["cnt"]) for r in left_df.groupBy("key").agg(F.count("*").alias("cnt")).collect()}
+        gb_actual = {
+            r["key"]: int(r["cnt"])
+            for r in salted_left.groupBy("key", "salted_key").agg(F.count("*").alias("cnt")).groupBy("key").agg(F.sum("cnt").alias("cnt")).collect()
+        }
+        assert gb_actual == gb_expected
+
+        # 3. Join correctness
+        j_exp = left_df.join(dim_df, left_df["key"] == dim_df["dim_key"], "inner").agg(
+            F.count("*").alias("c"), F.sum("dim_val").alias("s")
+        ).collect()[0]
+        j_act = salted_left.join(rep_dim, salted_left["salted_key"] == rep_dim["salted_key"], "inner").agg(
+            F.count("*").alias("c"), F.sum("dim_val").alias("s")
+        ).collect()[0]
+        assert (int(j_act["c"]), int(j_act["s"])) == (int(j_exp["c"]), int(j_exp["s"]))
+
+        # 4. Fixed-salt SaltingStrategy remains independently functional
+        fixed = SaltingStrategy({"k1", "k2"}, salt_factor=8, seed=42)
+        assert len(fixed.get_unsalt_keys("k1")) == 8
+        assert fixed.get_unsalt_keys("k3") == ["k3"]

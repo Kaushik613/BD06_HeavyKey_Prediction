@@ -17,4 +17,7 @@ pytest-cov>=4.1,<6.0      # Coverage reporting
 pyyaml>=6.0,<7.0          # YAML config loading
 
 
-pyspark==4.0.1
+# Spark (aligned with Spark 3.5.4 Standalone cluster and src/scala/pom.xml)
+# Note: Windows .venv (Python 3.13.5) runs unit tests, pure-Python benchmarks, and packaging;
+# WSL2 Ubuntu (.venv-wsl + spark-submit 3.5.4) executes Spark 3.5.4 Standalone/JVM benchmarks.
+pyspark==3.5.4

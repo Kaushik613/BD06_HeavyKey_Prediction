@@ -234,3 +234,103 @@ class AdaptiveSaltingPolicy:
         heavy_load = sum(p.estimated_frequency for p in predictions)
         # CMS over-counts; cap at 1.0
         return min(1.0, heavy_load / total_count)
+
+
+# ----------------------------------------------------------------------
+# Spark DataFrame Per-Key Proportional Salting Helpers (Spark 3.5.4+)
+# ----------------------------------------------------------------------
+
+
+def _build_factor_map_expr(heavy_keys: dict[str, int]):
+    """Build a Spark SQL map literal expression mapping key -> salt_factor."""
+    from pyspark.sql import functions as F
+
+    kv_literals = []
+    for k in sorted(heavy_keys):
+        factor = int(heavy_keys[k])
+        if factor > 1:
+            kv_literals.append(F.lit(str(k)))
+            kv_literals.append(F.lit(factor))
+    if not kv_literals:
+        return None
+    return F.create_map(*kv_literals)
+
+
+def build_adaptive_salted_df(
+    df,
+    key_col: str,
+    decision: SaltDecision,
+    row_id_col: str = "_row_id",
+    out_col: str = "salted_key",
+):
+    """Apply per-key proportional salting to a Spark DataFrame.
+
+    Uses only ``decision.heavy_keys`` (prediction-time per-key salt factors):
+    - If ``decision.bypass`` is True or ``decision.heavy_keys`` is empty,
+      returns ``df`` with ``out_col = col(key_col)`` (unsalted fallback).
+    - Each predicted heavy key ``k`` is salted in ``[0, decision.heavy_keys[k])``.
+    - Non-predicted keys and NULL keys remain untouched as ``col(key_col)``.
+    """
+    from pyspark.sql import functions as F
+
+    if decision.bypass or not decision.heavy_keys:
+        return df.withColumn(out_col, F.col(key_col))
+
+    factor_map = _build_factor_map_expr(decision.heavy_keys)
+    if factor_map is None:
+        return df.withColumn(out_col, F.col(key_col))
+
+    factor_expr = factor_map[F.col(key_col).cast("string")]
+    row_idx = (
+        F.abs(F.coalesce(F.col(row_id_col).cast("long"), F.monotonically_increasing_id()))
+        if row_id_col in df.columns
+        else F.monotonically_increasing_id()
+    )
+    salted_expr = F.when(
+        F.col(key_col).isNotNull() & factor_expr.isNotNull() & (factor_expr > F.lit(1)),
+        F.concat(
+            F.col(key_col).cast("string"),
+            F.lit("_salt_"),
+            F.pmod(row_idx, factor_expr).cast("string"),
+        ),
+    ).otherwise(F.col(key_col).cast("string"))
+    return df.withColumn(out_col, salted_expr)
+
+
+def build_adaptive_replicated_dim_df(
+    dim_df,
+    key_col: str,
+    decision: SaltDecision,
+    out_col: str = "salted_key",
+):
+    """Replicate dimension-side rows consistently with per-key salt factors.
+
+    - If ``decision.bypass`` is True or ``decision.heavy_keys`` is empty,
+      returns ``dim_df`` with ``out_col = col(key_col)`` (no replication).
+    - Each predicted heavy key ``k`` is replicated ``decision.heavy_keys[k]``
+      times (`k_salt_0` .. `k_salt_{factor-1}`).
+    - Non-predicted keys and NULL keys emit a single row with ``col(key_col)``
+      (no unnecessary replication).
+    """
+    from pyspark.sql import functions as F
+
+    if decision.bypass or not decision.heavy_keys:
+        return dim_df.withColumn(out_col, F.col(key_col))
+
+    factor_map = _build_factor_map_expr(decision.heavy_keys)
+    if factor_map is None:
+        return dim_df.withColumn(out_col, F.col(key_col))
+
+    factor_expr = factor_map[F.col(key_col).cast("string")]
+    salt_arr = F.when(
+        F.col(key_col).isNotNull() & factor_expr.isNotNull() & (factor_expr > F.lit(1)),
+        F.transform(
+            F.sequence(F.lit(0), factor_expr - F.lit(1)),
+            lambda i: F.concat(F.col(key_col).cast("string"), F.lit("_salt_"), i.cast("string")),
+        ),
+    ).otherwise(F.array(F.col(key_col).cast("string")))
+    return (
+        dim_df.withColumn("_bd06_salt_arr", salt_arr)
+        .withColumn(out_col, F.explode(F.col("_bd06_salt_arr")))
+        .drop("_bd06_salt_arr")
+    )

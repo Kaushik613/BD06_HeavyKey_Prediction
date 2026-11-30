@@ -169,29 +169,29 @@ Executed directly against the Standalone cluster across all 4 skews (`experiment
 2. **No Bypass at Low Skew:** Salting was applied unconditionally even when predicted heavy-key load (`skew_score`) was too small (`0.0804` at `s=0.5`) to amortize two-phase aggregation and replication overhead.
 3. **Unbounded Key Set:** At `s=1.0`, `100` keys passed the threshold and were all replicated `8×`.
 
-**Implemented Fix (`src/python/salting/adaptive_salting.py`):** Implemented `AdaptiveSaltingPolicy` using **prediction-time information only** (no Oracle/ground-truth leakage, no hardcoded Zipf parameters):
-- **Bypass Gate:** Bypasses salting when `skew_score < min_skew_score` (`0.15`), falling back to unsalted execution.
+**Implemented Fix (`src/python/salting/adaptive_salting.py`):** Implemented `AdaptiveSaltingPolicy` plus native Spark 3.5.4 DataFrame helpers (`build_adaptive_salted_df()`, `build_adaptive_replicated_dim_df()`) using **prediction-time information only** (no Oracle/ground-truth leakage, no hardcoded Zipf parameters):
+- **Bypass Gate:** Bypasses salting when `skew_score < min_skew_score` (`0.15`), falling back cleanly to unsalted execution.
 - **Confidence Pruning:** Filters out low-confidence predictions (`confidence_score < 0.40`).
-- **Top-N Cap & Proportional Salt Factor:** Caps salted keys at `max_keys_to_salt = 20` and scales per-key salt factor by $\max(2, \text{round}(S_{\max} \cdot \sqrt{f / f_{\max}}))$.
-- Verified with **22 unit tests** in `tests/test_adaptive_salting.py` and a **44-row smoke test** (`smoke_test_results.csv`, `N=10,000`, `44/44` correct).
+- **Top-N Cap & Actual Per-Key Proportional Salt Factors in Spark:** Caps salted keys at `max_keys_to_salt = 20`, scales per-key salt factor by $\max(2, \text{round}(S_{\max} \cdot \sqrt{f / f_{\max}}))$, and applies a Spark SQL `create_map` + `pmod` / `sequence` expression so each predicted key uses its own factor (e.g., at `s=2.0`: `key_0:8, key_1:4, key_2:3, key_3:2, key_4:2`) while non-predicted and `NULL` keys remain unsalted/unreplicated.
+- Verified with **28 unit tests** in `tests/test_adaptive_salting.py` (`25` pure-Python + `3` live Spark 3.5.4 DataFrame tests in WSL2) and a **44-row smoke test** (`remediation_smoke_results.csv`, `N=10,000`, `44/44` correct).
 
-**Before/After Controlled Standalone Results (`N = 200,000`, `3 repeats`, `adaptive_benchmark_results.csv`, `44/44` correct):**
+**Before/After Controlled Standalone Results (`Spark 3.5.4`, `N = 200,000`, `3 repeats`, `remediation_adaptive_benchmark_results.csv`, `44/44` correct; historical run preserved in `adaptive_benchmark_results.csv`):**
 
-| Skew ($s$) | Workload | Default (s) | Predictor-Fixed (s) | Predictor-Adaptive (s) | Fixed Skew Ratio | Adaptive Skew Ratio | Fixed Shuffle (B) | Adaptive Shuffle (B) | Adaptive Action |
+| Skew ($s$) | Workload | Default (s) | Predictor-Fixed (s) | Predictor-Adaptive (s) | Fixed Skew Ratio | Adaptive Skew Ratio | Fixed Shuffle (B) | Adaptive Shuffle (B) | Adaptive Action (Spark Factors) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| 0.5 | GroupBy | 0.313 ±0.054 | 0.295 ±0.021 | **0.151 ±0.002** | 1.39 | **1.37** | 1,579,168 | **838,912 (-46.9%)** | **Bypassed** (`0` keys) |
-| 0.5 | Join | 0.336 ±0.034 | 0.379 ±0.117 | **0.257 ±0.003** | 2.66 | 3.15 | 2,975,590 | **2,774,454 (-6.8%)** | **Bypassed** (`0` keys) |
-| 1.0 | GroupBy | 0.139 ±0.006 | 0.247 ±0.021 | **0.226 ±0.019** | 2.06 | **1.76** | 1,316,244 | **1,102,468 (-16.2%)** | Salted `20` (vs `100`) |
-| 1.0 | Join | 0.212 ±0.005 | 0.319 ±0.035 | **0.271 ±0.022** | 2.07 | 2.61 | 3,398,232 | **2,752,424 (-19.0%)** | Salted `20` (vs `100`) |
-| 1.5 | GroupBy | 0.107 ±0.004 | 0.200 ±0.009 | **0.198 ±0.007** | 1.89 | 1.91 | 430,650 | **395,571 (-8.1%)** | Salted `20` (vs `34`) |
-| 1.5 | Join | 0.227 ±0.016 | **0.251 ±0.023** | 0.275 ±0.019 | **1.85** | 1.88 | 2,314,524 | **2,240,254 (-3.2%)** | Salted `20` (vs `34`) |
-| 2.0 | GroupBy | 0.096 ±0.007 | 0.188 ±0.035 | **0.187 ±0.025** | 2.50 | 3.31 | 116,256 | 116,293 (+0.0%) | Salted `8` (`=`) |
-| 2.0 | Join | 0.199 ±0.014 | 0.248 ±0.021 | **0.233 ±0.016** | 2.43 | **2.14** | 1,387,642 | 1,387,642 (`=`) | Salted `8` (`=`) |
+| 0.5 | GroupBy | 0.366 ±0.101 | 0.335 ±0.023 | **0.173 ±0.014** | 1.62 | **1.60** | 1,576,944 | **837,646 (-46.9%)** | **Bypassed** (`0` keys) |
+| 0.5 | Join | 0.469 ±0.046 | 0.384 ±0.079 | **0.287 ±0.040** | 2.65 | 3.25 | 2,978,068 | **2,775,232 (-6.8%)** | **Bypassed** (`0` keys) |
+| 1.0 | GroupBy | 0.171 ±0.020 | **0.258 ±0.017** | 0.262 ±0.037 | **1.64** | 2.27 | 1,316,739 | **1,057,748 (-19.7%)** | Salted `20` (`2–8`) |
+| 1.0 | Join | 0.254 ±0.010 | **0.288 ±0.003** | 0.327 ±0.061 | **1.97** | 2.49 | 3,401,206 | **2,691,110 (-20.9%)** | Salted `20` (`2–8`) |
+| 1.5 | GroupBy | 0.115 ±0.002 | 0.208 ±0.021 | **0.207 ±0.016** | **2.13** | 2.16 | 430,880 | **352,242 (-18.3%)** | Salted `20` (`2–8`) |
+| 1.5 | Join | 0.213 ±0.027 | 0.253 ±0.014 | **0.248 ±0.010** | **1.78** | 2.14 | 2,315,126 | **2,000,096 (-13.6%)** | Salted `20` (`2–8`) |
+| 2.0 | GroupBy | 0.110 ±0.013 | 0.187 ±0.018 | **0.180 ±0.013** | **2.20** | 2.24 | 115,771 | **102,358 (-11.6%)** | Salted `8` (`2–8`, `key_0:8, key_1:4, key_2:3`) |
+| 2.0 | Join | 0.197 ±0.011 | **0.287 ±0.034** | 0.311 ±0.012 | **2.05** | 2.70 | 1,387,484 | **1,283,386 (-7.5%)** | Salted `8` (`2–8`, `key_0:8, key_1:4, key_2:3`) |
 
 **Honest Interpretation:**
-- At **`s=0.5` (low skew)**, `AdaptiveSaltingPolicy` cleanly detects low skew (`skew_score = 0.0804 < 0.15`) and **bypasses** salting, eliminating the `s=0.5` Join regression (`0.257s` vs Fixed `0.379s`) and cutting GroupBy shuffle bytes by `46.9%`.
-- At **`s=1.0`**, capping salted keys from `100` to `20` cuts shuffle bytes by `16.2%–19.0%` and lowers wall time compared to fixed salting.
-- At **`s=1.5, 2.0`**, salting cuts Join task skew by **60.8%–63.8%** (`4.80→1.88` at `s=1.5`; `5.91→2.14` at `s=2.0`), **but still runs ~15%–21% slower in wall time than Default** (`0.233–0.275s` vs `0.199–0.227s`). At `N=200,000`, stage runtimes are sub-second (~200 ms), so the extra shuffle bytes from 8× right-side replication cost more wall time than the straggler savings recover.
+- At **`s=0.5` (low skew)**, `AdaptiveSaltingPolicy` detects low skew (`skew_score = 0.0804 < 0.15`) and **bypasses** salting, beating Default in both GroupBy (`0.173s` vs `0.366s`) and Join (`0.287s` vs `0.469s`) while cutting GroupBy shuffle bytes by `46.9%` vs. fixed salting.
+- Across **`s=1.0, 1.5, 2.0`**, per-key proportional Spark salting reduces shuffle bytes below fixed-8 salting on every workload (`-11.6% to -19.7%` GroupBy; `-7.5% to -20.9%` Join) and lowers Join task skew vs. Default (`2.49–2.70` vs `3.05–7.19`).
+- **Negative Runtime Result at Small Scale:** At `N=200,000` with `s=1.0, 1.5, 2.0`, **neither Fixed nor Adaptive salting beats Default in wall-clock runtime** (`0.248–0.327s` vs Default `0.197–0.254s` Join; `0.180–0.262s` vs `0.110–0.171s` GroupBy). At sub-second stage times (~`0.11–0.25s`), dimension-side replication and two-phase aggregation cost more than the straggler savings.
 
 ---
 
@@ -224,5 +224,5 @@ Each rubric requirement is categorized strictly under **(A) Implemented**, **(B)
 
 - **Cluster Mode Disclosure:** The Spark 3.5.4 Standalone cluster executed with 1 Master and 2 Worker processes on the same physical host under WSL2 Ubuntu. It is a genuine distributed standalone cluster configuration, but not a physical multi-rack deployment.
 - **BPAG Approximation:** `src/python/bpag/bpag_partitioner.py` is explicitly audited as a **partial approximation** from public Springer metadata ([docs/BPAG_FIDELITY_AUDIT.md](docs/BPAG_FIDELITY_AUDIT.md)).
-- **Tests Passing:** **`97/97` Python pytest tests** (including `22` new tests in `tests/test_adaptive_salting.py`) and **`5/5` Scala Maven tests** (`mvn -f src/scala/pom.xml test -B`) pass completely.
+- **Tests Passing:** **`100/100` non-Spark Python tests** passing on Windows (`pytest tests/ -q`), **`3/3` live Spark 3.5.4 per-key DataFrame tests** verified in WSL2, and **`5/5` Scala Maven tests** (`mvn -f src/scala/pom.xml test -B`) passing completely.
 - **Submission Archive & Preservation:** `Heavy_Key_Prediction_Final_Optimized_Submission.zip` verified via `testzip() == None` with no virtual environments, git metadata, caches, or secrets. All historical reports, original CSVs, and prior commits remain preserved; `master` remains untouched at `f9e08a1`.

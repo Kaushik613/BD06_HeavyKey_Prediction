@@ -32,7 +32,11 @@ from src.python.bpag.bpag_partitioner import BPAGPartitioner
 from src.python.data_gen.zipf_generator import ZipfKeyGenerator
 from src.python.evaluation.metrics import compute_precision_recall, get_top_k_keys, top_k_overlap
 from src.python.predictor.heavy_key_predictor import HeavyKeyPredictor
-from src.python.salting.adaptive_salting import AdaptiveSaltingPolicy
+from src.python.salting.adaptive_salting import (
+    AdaptiveSaltingPolicy,
+    build_adaptive_replicated_dim_df,
+    build_adaptive_salted_df,
+)
 from src.python.sketches.count_min_sketch import CountMinSketch
 from src.python.sketches.hyperloglog import HyperLogLog
 from src.python.sketches.reservoir_sampler import ReservoirSampler
@@ -231,22 +235,14 @@ def run_benchmark(n_records: int, n_distinct: int, repeats: int, label: str) -> 
                 return _run
 
             def make_adaptive_gb(dec):
-                """Adaptive GroupBy: bypass if no salting needed."""
+                """Adaptive GroupBy: bypass if no salting needed, else per-key proportional salt."""
                 if dec.bypass or not dec.heavy_keys:
-                    # Bypass: simple default groupby
                     def _bypass():
                         r = df.groupBy("key").agg(F.count("*").alias("cnt")).collect()
                         return {row["key"]: int(row["cnt"]) for row in r}
                     return _bypass, True
                 else:
-                    heavy_set = set(dec.heavy_keys.keys())
-                    sdf = df.withColumn(
-                        "salted_key",
-                        F.when(
-                            F.col("key").isin(sorted(heavy_set)),
-                            F.concat(F.col("key"), F.lit("_salt_"), F.pmod(F.col("_row_id"), F.lit(SALT_FACTOR)).cast("string")),
-                        ).otherwise(F.col("key")),
-                    )
+                    sdf = build_adaptive_salted_df(df, "key", dec, row_id_col="_row_id", out_col="salted_key")
 
                     def _salted():
                         partial = sdf.groupBy("key", "salted_key").agg(F.count("*").alias("cnt"))
@@ -255,6 +251,13 @@ def run_benchmark(n_records: int, n_distinct: int, repeats: int, label: str) -> 
                     return _salted, False
 
             adaptive_gb_fn, adaptive_bypassed = make_adaptive_gb(decision)
+            top_factors_str = ";".join(
+                f"{k}:{v}" for k, v in list(decision.heavy_keys.items())[:5]
+            )
+            factor_vals = list(decision.heavy_keys.values())
+            factor_range_str = (
+                f"{min(factor_vals)}-{max(factor_vals)}" if factor_vals else "0"
+            )
 
             common_pred = {
                 "precision": pm.precision, "recall": pm.recall, "f1": pm.f1_score,
@@ -272,13 +275,16 @@ def run_benchmark(n_records: int, n_distinct: int, repeats: int, label: str) -> 
                 ("Predictor-Adaptive", adaptive_gb_fn, collector,
                  {**common_pred, "adaptive_bypass": adaptive_bypassed,
                   "n_keys_salted": decision.total_keys_salted,
-                  "skew_score": round(decision.skew_score, 4)}),
+                  "skew_score": round(decision.skew_score, 4),
+                  "adaptive_factor_range": factor_range_str,
+                  "adaptive_top5_factors": top_factors_str}),
                 ("Oracle", make_salted_gb(true_heavy), collector, {}),
             ]:
                 m = run_measured(coll, fn, repeats)
                 ok = (m["result"] == gt_gb)
                 row = {
-                    "label": label, "master": MASTER_URL, "zipf_s": skew, "workload": "GroupBy",
+                    "label": label, "spark_version": spark.version, "master": MASTER_URL,
+                    "zipf_s": skew, "workload": "GroupBy",
                     "strategy": sname, "n_records": n_records,
                     "wall_sec": m["wall_sec"], "wall_sec_std": m["wall_sec_std"],
                     "max_median_task_ratio": m["max_median_task_ratio"],
@@ -295,6 +301,8 @@ def run_benchmark(n_records: int, n_distinct: int, repeats: int, label: str) -> 
                     "adaptive_bypass": extra.get("adaptive_bypass", ""),
                     "n_keys_salted": extra.get("n_keys_salted", ""),
                     "skew_score": extra.get("skew_score", ""),
+                    "adaptive_factor_range": extra.get("adaptive_factor_range", ""),
+                    "adaptive_top5_factors": extra.get("adaptive_top5_factors", ""),
                 }
                 rows.append(row)
                 print(
@@ -353,7 +361,7 @@ def run_benchmark(n_records: int, n_distinct: int, repeats: int, label: str) -> 
                 return _run
 
             def make_adaptive_join(dec):
-                """Adaptive join: bypass when no salting benefit expected."""
+                """Adaptive join: bypass when no salting benefit expected, else per-key proportional salt+replicate."""
                 if dec.bypass or not dec.heavy_keys:
                     def _bypass():
                         r = df.join(dim_df, df["key"] == dim_df["dim_key"], "inner").agg(
@@ -362,8 +370,15 @@ def run_benchmark(n_records: int, n_distinct: int, repeats: int, label: str) -> 
                         return (int(r["c"]), int(r["s"]))
                     return _bypass, True
                 else:
-                    heavy_set = set(dec.heavy_keys.keys())
-                    return make_salted_join(heavy_set), False
+                    left_s = build_adaptive_salted_df(df, "key", dec, row_id_col="_row_id", out_col="salted_key")
+                    right_s = build_adaptive_replicated_dim_df(dim_df, "dim_key", dec, out_col="salted_key")
+
+                    def _salted():
+                        r = left_s.join(right_s, left_s["salted_key"] == right_s["salted_key"], "inner").agg(
+                            F.count("*").alias("c"), F.sum("dim_val").alias("s")
+                        ).collect()[0]
+                        return (int(r["c"]), int(r["s"]))
+                    return _salted, False
 
             adaptive_join_fn, adaptive_join_bypassed = make_adaptive_join(decision)
 
@@ -374,7 +389,9 @@ def run_benchmark(n_records: int, n_distinct: int, repeats: int, label: str) -> 
                 ("Predictor-Adaptive", adaptive_join_fn, collector,
                  {**common_pred, "adaptive_bypass": adaptive_join_bypassed,
                   "n_keys_salted": decision.total_keys_salted,
-                  "skew_score": round(decision.skew_score, 4)}),
+                  "skew_score": round(decision.skew_score, 4),
+                  "adaptive_factor_range": factor_range_str,
+                  "adaptive_top5_factors": top_factors_str}),
                 ("Oracle", make_salted_join(true_heavy), collector, {}),
             ]:
                 m = run_measured(coll, fn, repeats)
@@ -382,7 +399,8 @@ def run_benchmark(n_records: int, n_distinct: int, repeats: int, label: str) -> 
                     gt_join = m["result"]
                 ok = (m["result"] == gt_join)
                 row = {
-                    "label": label, "master": MASTER_URL, "zipf_s": skew, "workload": "Join",
+                    "label": label, "spark_version": spark.version, "master": MASTER_URL,
+                    "zipf_s": skew, "workload": "Join",
                     "strategy": sname, "n_records": n_records,
                     "wall_sec": m["wall_sec"], "wall_sec_std": m["wall_sec_std"],
                     "max_median_task_ratio": m["max_median_task_ratio"],
@@ -399,6 +417,8 @@ def run_benchmark(n_records: int, n_distinct: int, repeats: int, label: str) -> 
                     "adaptive_bypass": extra.get("adaptive_bypass", ""),
                     "n_keys_salted": extra.get("n_keys_salted", ""),
                     "skew_score": extra.get("skew_score", ""),
+                    "adaptive_factor_range": extra.get("adaptive_factor_range", ""),
+                    "adaptive_top5_factors": extra.get("adaptive_top5_factors", ""),
                 }
                 rows.append(row)
                 print(
@@ -423,7 +443,7 @@ def main() -> None:
     print("PHASE A: Smoke test (N=10,000, 500 distinct keys, 1 repeat)")
     print("=" * 70)
     smoke_rows = run_benchmark(n_records=10_000, n_distinct=500, repeats=1, label="smoke")
-    write_csv(OUT_DIR / "smoke_test_results.csv", smoke_rows)
+    write_csv(OUT_DIR / "remediation_smoke_results.csv", smoke_rows)
 
     # Verify correctness of all smoke rows
     failed = [r for r in smoke_rows if r["correctness"] is not True]
@@ -439,7 +459,7 @@ def main() -> None:
     print("PHASE B: Standard benchmark (N=200,000, 5,000 distinct keys, 3 repeats)")
     print("=" * 70)
     std_rows = run_benchmark(n_records=200_000, n_distinct=5_000, repeats=3, label="standard")
-    write_csv(OUT_DIR / "adaptive_benchmark_results.csv", std_rows)
+    write_csv(OUT_DIR / "remediation_adaptive_benchmark_results.csv", std_rows)
 
     correct = sum(1 for r in std_rows if r["correctness"] is True)
     total = len(std_rows)
