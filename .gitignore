@@ -70,3 +70,8 @@ desktop.ini
 .coverage
 htmlcov/
 .coverage.*
+
+# WSL Spark environment
+.venv-wsl/
+.sparkStaging/
+*.log
