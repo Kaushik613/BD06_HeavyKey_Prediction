@@ -7,8 +7,8 @@ from pathlib import Path
 from docx import Document
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml import OxmlElement, parse_xml
-from docx.oxml.ns import nsdecls, qn
+from docx.oxml import parse_xml
+from docx.oxml.ns import nsdecls
 
 ROOT = Path(__file__).resolve().parents[2]
 MD_PATH = ROOT / "Heavy_Key_Prediction_Final_Optimization_Report.md"
@@ -31,6 +31,16 @@ def set_cell_shading(cell, fill_hex: str) -> None:
     cell._tc.get_or_add_tcPr().append(shading)
 
 
+def prevent_row_split(row) -> None:
+    trPr = row._tr.get_or_add_trPr()
+    trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
+
+
+def repeat_header_row(row) -> None:
+    trPr = row._tr.get_or_add_trPr()
+    trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
+
+
 def add_formatted_runs(p, text: str) -> None:
     parts = re.split(r'(\*\*.*?\*\*|`.*?`)', text)
     for part in parts:
@@ -50,10 +60,11 @@ def add_formatted_runs(p, text: str) -> None:
 def main() -> None:
     doc = Document()
     for section in doc.sections:
-        section.top_margin = Inches(0.9)
-        section.bottom_margin = Inches(0.9)
-        section.left_margin = Inches(0.9)
-        section.right_margin = Inches(0.9)
+        section.top_margin = Inches(0.85)
+        section.bottom_margin = Inches(0.85)
+        section.left_margin = Inches(0.85)
+        section.right_margin = Inches(0.85)
+        section.different_first_page_header_footer = True
         footer = section.footer
         fp = footer.paragraphs[0]
         fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
@@ -62,12 +73,13 @@ def main() -> None:
 
     normal = doc.styles["Normal"]
     normal.font.name = "Calibri"
-    normal.font.size = Pt(11)
+    normal.font.size = Pt(10.5)
+    normal.paragraph_format.space_after = Pt(4)
 
     # Title page
     tp = doc.add_paragraph()
     tp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    tp.paragraph_format.space_before = Inches(1.5)
+    tp.paragraph_format.space_before = Inches(1.8)
     r = tp.add_run("BD-06: Sketch-Based Heavy-Key Prediction Before the Shuffle\n")
     r.bold = True
     r.font.size = Pt(20)
@@ -75,14 +87,18 @@ def main() -> None:
 
     sp = doc.add_paragraph()
     sp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r2 = sp.add_run("Final Performance Optimization & Gap Closure Report")
-    r2.font.size = Pt(15)
+    r2 = sp.add_run("Final Performance Optimization & <5% Scan-Overhead Report")
+    r2.font.size = Pt(14)
     r2.font.color.rgb = RGBColor(0x3B, 0x69, 0x98)
 
     mp = doc.add_paragraph()
     mp.alignment = WD_ALIGN_PARAGRAPH.CENTER
     mp.paragraph_format.space_before = Inches(0.5)
-    mp.add_run("Branch: final-performance-optimization\nSpark 3.5.4 + Scala SQL Extension + Optimized Python Sketches")
+    mp.add_run(
+        "Branch: final-performance-optimization\n"
+        "Apache Spark 3.5.4 (local[*]) | Scala 2.12.18 | Java 17 | Python 3.13.5\n"
+        "Base Reference: Yang et al., Journal of Grid Computing (2023)"
+    )
 
     doc.add_page_break()
 
@@ -97,11 +113,13 @@ def main() -> None:
             i += 1
             continue
         if line.startswith("## "):
-            doc.add_heading(line[3:].strip(), level=1)
+            h = doc.add_heading(line[3:].strip(), level=1)
+            h.paragraph_format.keep_with_next = True
             i += 1
             continue
         if line.startswith("### "):
-            doc.add_heading(line[4:].strip(), level=2)
+            h = doc.add_heading(line[4:].strip(), level=2)
+            h.paragraph_format.keep_with_next = True
             i += 1
             continue
         m_img = re.match(r'^!\[(.*?)\]\((.*?)\)$', line)
@@ -111,8 +129,9 @@ def main() -> None:
             if img_path.exists():
                 p = doc.add_paragraph()
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                p.add_run().add_picture(str(img_path), width=Inches(6.2))
-                cp = doc.add_paragraph(caption)
+                p.paragraph_format.keep_with_next = True
+                p.add_run().add_picture(str(img_path), width=Inches(6.0))
+                cp = doc.add_paragraph(f"Figure: {caption}")
                 cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 cp.runs[0].italic = True
                 cp.runs[0].font.size = Pt(9.5)
@@ -133,6 +152,10 @@ def main() -> None:
                 table = doc.add_table(rows=len(rows_data), cols=len(rows_data[0]))
                 table.style = "Table Grid"
                 for r_idx, r_vals in enumerate(rows_data):
+                    row_obj = table.rows[r_idx]
+                    prevent_row_split(row_obj)
+                    if r_idx == 0:
+                        repeat_header_row(row_obj)
                     for c_idx, val in enumerate(r_vals):
                         cell = table.cell(r_idx, c_idx)
                         p = cell.paragraphs[0]
@@ -140,7 +163,7 @@ def main() -> None:
                         p.paragraph_format.space_after = Pt(2)
                         add_formatted_runs(p, val)
                         for run in p.runs:
-                            run.font.size = Pt(9.5)
+                            run.font.size = Pt(9.0)
                             if r_idx == 0:
                                 run.bold = True
                                 run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)

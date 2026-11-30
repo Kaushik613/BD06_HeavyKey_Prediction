@@ -2,7 +2,8 @@
 
 **Project:** BD-06: Sketch-Based Heavy-Key Prediction Before the Shuffle  
 **Branch:** `final-performance-optimization` (`master` untouched at `f9e08a1`; `rubric-gap-remediation` at `d01b99b`)  
-**Environment:** Windows 11 + Python 3.13.5 (`mmh3`, `numpy`, `duckdb`), WSL2 Ubuntu + Spark 3.5.4 + Java 17 + Scala 2.12.18
+**Environment:** Windows 11 + Python 3.13.5 (`mmh3`, `numpy`, `duckdb`), WSL2 Ubuntu + Spark 3.5.4 + Java 17 + Scala 2.12.18  
+**Documentation Index:** See [docs/REPORT_INDEX.md](docs/REPORT_INDEX.md) for how this authoritative report relates to earlier Phase 1 and Phase 2 reports.
 
 ---
 
@@ -10,17 +11,17 @@
 
 This phase investigated the Big Data assignment's **<5% scan-overhead target** across both **Python** and **pure Scala/JVM** without benchmark manipulation or accuracy hiding:
 
-1. **Best Achieved Pure-JVM Scan Overhead (`Spark 3.5.4`, `N = 2,000,000` Parquet FileScan):**
+1. **Pure-JVM Scan Overhead (`Spark 3.5.4`, `N = 2,000,000` Parquet FileScan):**
    - After optimizing the Scala sketches (flat 1-D `Array[Long]` CMS, power-of-2 bitmasking, Kirsch-Mitzenmacher double hashing fused with HyperLogLog from a **single** `MurmurHash3.stringHash` call, and Vitter's **Algorithm L** Reservoir):
-     - **Full-stream (`stride=1`, 100% of 2M rows):** **`2.33%` median** at $s=0.5$ (**`<5%` achieved**), `6.07%` at $s=1.5$, `12.83%` at $s=2.0$, and `15.95%` at $s=1.0$ (mean `8.52%` across all skews; adding only **5.5–22.3 ms** over a `134–235 ms` Parquet scan).
-     - **Strided (`stride=4`, 1-in-4 rows):** **`1.84%` median** at $s=2.0$ (**`<5%` achieved**), **`3.40%` median** at $s=1.5$ (**`<5%` achieved**), `7.35%` at $s=0.5$, and `9.89%` at $s=1.0$ (average median `5.62%`).
-   - On an in-memory **cached RDD** micro-scan (`N = 500,000`), median overhead dropped from **`32.49%–56.59%`** (v1) to **`17.84%–30.58%`** (v2 full-stream), adding only `4.1–9.2 ms`.
+     - **Full-stream (`stride=1`, 100% of 2M rows):** **`2.33%` median** (`3.09%` mean) at $s=0.5$ (**`<5%` met**), `15.95%` median at $s=1.0$, `6.07%` median at $s=1.5$, and `12.83%` median at $s=2.0$ (adding `5.5–22.3 ms` over a `134–235 ms` Parquet scan).
+     - **Strided (`stride=4`, 1-in-4 rows):** **`3.40%` median** at $s=1.5$ and **`1.84%` median** at $s=2.0$ (**`<5%` met**), `7.35%` median at $s=0.5$, and `9.89%` median at $s=1.0$.
+     - **Important Qualification:** The `<5%` target was achieved **only in the specific tested configurations above, not universally** across every skew level and stride.
+   - On an in-memory **cached RDD** micro-scan (`N = 500,000`), median overhead dropped from `32.49%–56.59%` (v1) to **`17.84%–30.58%`** (v2 full-stream), adding `4.1–9.2 ms`.
 
-2. **Best Achieved Python Scan Overhead (`N = 1,000,000`):**
+2. **Python Scan Overhead (`N = 1,000,000`):**
    - After 6.7×–8.2× speedup (CMS double hashing + native lists, HLL `bytearray` + `bit_length()`, Reservoir Algorithm L, and fused `mmh3.hash64`):
-     - **Full-stream (`stride=1`):** `1.36–1.90 s` (default config) or `0.78–0.89 s` (balanced `w=2048, d=3, p=10, k=512`), i.e., **691%–1,814%** additive overhead vs. `dict.get()` (`0.075–0.129 s`) or **290%–671%** vs. CSV-parse loop (`0.213–0.307 s`).
-     - **Strided (`stride=64`, `balanced` config):** **`5.8%–6.7%`** additive overhead vs. CSV-parse loop (`13.7%–18.6%` vs. `dict.get()`), preserving **`1.000` Precision** at $s \ge 1.0$ but reducing Recall to `0.22–0.33` (`F1 = 0.366–0.500`).
-   - **Honest Conclusion:** In interpreted CPython, `<5%` scan overhead is **not achievable** against a C-backed `dict` or simple string-split baseline without severe recall loss. In **pure Scala/JVM** on realistic Spark Parquet scans, `<5%` **is achieved** for `s=0.5` full-stream (`2.33%`) and `s=1.5, 2.0` at `stride=4` (`3.40%`, `1.84%`).
+     - **Full-stream (`stride=1`):** `1.36–1.90 s` (default config) or `0.78–0.89 s` (balanced `w=2048, d=3, p=10, k=512`), i.e., **691%–1,814%** additive overhead vs. `dict.get()` (`0.075–0.129 s`) or **290%–671%** vs. CSV-parse loop (`0.213–0.307 s`). **Python did not achieve `<5%` on full streams.**
+     - **Strided (`stride=64`, `balanced` config):** **`5.78%–6.72%`** (`5.8%–6.7%`) additive overhead vs. the CSV-parse loop (`13.71%–18.56%` vs. `dict.get()`), preserving **`1.000` Precision** at $s \ge 1.0$, **but reducing Recall to `0.2239–0.3398`** (`F1 = 0.3659–0.5000`). Precision alone does not imply strong prediction quality; high strides trade scan cost for substantial recall loss.
 
 ---
 
@@ -44,7 +45,7 @@ This phase investigated the Big Data assignment's **<5% scan-overhead target** a
 ## 3. Fair Benchmark Results
 
 ### 3.1 Pure-JVM Scan Overhead on Spark 3.5.4 (`PureJvmScanBenchmark.scala`)
-Both baseline and sketch scans execute inside the JVM (`System.nanoTime()`, 2 warmup trials, zero Py4J in the timed loop).
+Both baseline and sketch scans execute inside the JVM (`System.nanoTime()`, 2 warmup trials, zero Py4J in the timed loop). `overhead_median_pct` reports the median of per-trial overheads `((s_i - b_i) / b_i) * 100`, preserving all negative and outlier trials.
 
 | Workload | Skew ($s$) | Stride | Baseline Med (ms) | Sketch Med (ms) | Median Overhead (%) | Mean Overhead (%) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -68,12 +69,14 @@ Representative results at $s = 1.0$ (`dict_med = 0.1192 s`, `parse_med = 0.2826 
 
 | Config | Stride | Sketch Med (s) | Add. Ovhd vs Parse (%) | Add. Ovhd vs Dict (%) | Precision | Recall | F1 | Top-50 Jaccard | Mem (KB) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Default (`4096,5,12,1024`) | 1 | 1.8965 | 671.2% | 1,590.8% | 0.946 | 0.695 | 0.801 | 0.923 | 222.0 |
-| Default (`4096,5,12,1024`) | 8 | 0.2236 | 79.1% | 187.6% | 1.000 | 0.685 | 0.813 | 0.961 | 222.0 |
-| Default (`4096,5,12,1024`) | 32 | 0.0574 | 20.3% | 48.1% | 1.000 | 0.488 | 0.656 | 0.923 | 222.0 |
-| Balanced (`2048,3,10,512`) | 1 | 0.8727 | 308.8% | 732.0% | 0.934 | 0.488 | 0.641 | 0.818 | 78.0 |
-| Balanced (`2048,3,10,512`) | 32 | 0.0338 | 12.0% | 28.4% | 1.000 | 0.364 | 0.534 | 0.724 | 78.0 |
-| Balanced (`2048,3,10,512`) | 64 | 0.0163 | **5.8%** | 13.7% | 1.000 | 0.291 | 0.450 | 0.818 | 78.0 |
+| Default (`4096,5,12,1024`) | 1 | 1.8965 | 671.16% | 1,590.84% | 0.9463 | 0.6946 | 0.8011 | 0.9231 | 222.0 |
+| Default (`4096,5,12,1024`) | 8 | 0.2236 | 79.13% | 187.55% | 1.0000 | 0.6847 | 0.8129 | 0.9608 | 222.0 |
+| Default (`4096,5,12,1024`) | 32 | 0.0574 | 20.30% | 48.12% | 1.0000 | 0.4877 | 0.6556 | 0.9231 | 222.0 |
+| Balanced (`2048,3,10,512`) | 1 | 0.8727 | 308.82% | 732.00% | 0.9340 | 0.4877 | 0.6408 | 0.8182 | 78.0 |
+| Balanced (`2048,3,10,512`) | 32 | 0.0338 | 11.96% | 28.35% | 1.0000 | 0.3645 | 0.5343 | 0.7241 | 78.0 |
+| Balanced (`2048,3,10,512`) | 64 | 0.0163 | **5.78%** | 13.71% | 1.0000 | 0.2906 | 0.4504 | 0.8182 | 78.0 |
+
+*(Caveat: `python_sub5_benchmark.py` uses `keys[::stride]` C list slicing, which assumes an indexable sequence rather than a single-pass iterator.)*
 
 ![Python Stride Trade-off](experiments/final_optimization/python_stride_tradeoff.png)
 
@@ -81,9 +84,9 @@ Representative results at $s = 1.0$ (`dict_med = 0.1192 s`, `parse_med = 0.2826 
 
 ## 4. Pareto Trade-Off, AQE Skew-Join, & Scaled TPC-DS (`SF=0.1`)
 
-- **Pareto Study (60 configs, `N=200,000`, $s=1.0$):** 10 Pareto-optimal configurations identified (`experiments/final_optimization/pareto_results.csv`). Best balanced configuration: `w=2048, d=3, p=10, k=1024` (`F1 = 0.8815`, `107.0 KB`).
-- **AQE Skew-Join (`N=1,000,000` × `5,000`, `skewedPartitionThresholdInBytes=16KB`):** At $s=2.0$, Spark 3.5.4's executed plan (`experiments/final_optimization/aqe_plan_verification.txt`) confirms `SortMergeJoin(skew=true)` and `AQEShuffleRead skewed` actively split the skewed partition.
-- **Scaled TPC-DS (`SF=0.1`, `288,464` `store_sales` rows):** `F1 = 1.000` across all 4 skew levels; W1/W2 partition imbalance at $s=2.0$ dropped from `5.5942` (Default) to `2.2149` (Predictor-Salted).
+- **Pareto Study (60 configs, `N=200,000`, $s=1.0$):** 10 Pareto-optimal configurations identified (`experiments/final_optimization/pareto_results.csv`). Best balanced configuration: `w=2048, d=3, p=10, k=1024` (`Precision = 0.9208`, `Recall = 0.8455`, `F1 = 0.8815`, `Memory = 107.0 KB`).
+- **AQE Skew-Join (`N=1,000,000` × `5,000`, `skewedPartitionThresholdInBytes=16KB`):** Separate from the scan-overhead benchmark (`experiments/final_optimization/aqe_skew_results.csv`, `aqe_plan_verification.txt`). AQE skew splitting **activated at $s=2.0$** (`SortMergeJoin(skew=true)` and `AQEShuffleRead skewed`), reducing join time from `0.3241 s` (Default) to `0.0285 s`, **but did not activate at $s=1.5$** (`aqe_skew_active = False`).
+- **Scaled TPC-DS (`SF=0.1`, `288,464` `store_sales` rows):** Generated via DuckDB `dsdgen(sf=0.1)` (`experiments/final_optimization/tpcds_sf01_results.csv`), **not** a full `SF >= 1` or multi-node cluster benchmark. `F1 = 1.000` across all 4 skew levels; W1/W2 partition imbalance at $s=2.0$ dropped from `5.5942` (Default) to `2.2149` (Predictor-Salted). Because the sketch profiling scan executes once per dataset/skew before partitioning, `baseline_s`, `sketch_s`, `scan_overhead_pct`, `precision`, `recall`, and `f1` are intentionally shared across W1/W2/W3 and strategies for each skew level, and W1 GroupBy / W2 TwoWayJoin share `ss_item_sk` partitioning metrics.
 
 ![Pareto F1 vs Overhead](experiments/final_optimization/pareto_f1_vs_overhead.png)
 
@@ -91,10 +94,8 @@ Representative results at $s = 1.0$ (`dict_med = 0.1192 s`, `parse_med = 0.2826 
 
 ---
 
-## 5. Reproducibility & Verification
+## 5. Limitations, Reproducibility & Verification
 
-- **Python tests:** `.\.venv\Scripts\python.exe -m pytest tests/ -q` (`75 passed`)
-- **Scala Maven tests:** `mvn -f src/scala/pom.xml test -B` (`5/5 passed`, `BUILD SUCCESS`)
-- **Python scan benchmarks:** `.\.venv\Scripts\python.exe experiments\final_optimization\scan_overhead_benchmark.py` and `python_sub5_benchmark.py`
-- **Pure-JVM Spark 3.5.4 benchmarks:** `spark-submit --jars src/scala/target/heavy-key-sketch-extension-1.0.0.jar --conf spark.sql.extensions=com.bd06.spark.HeavyKeySketchExtension experiments/final_optimization/jvm_parquet_2m_benchmark.py`
-- **BPAG Note:** BPAG (`src/python/bpag/bpag_partitioner.py`) remains explicitly documented as an approximation from public Springer metadata.
+- **Cluster Mode Limitation:** All Spark 3.5.4 benchmarks executed in `local[*]` mode on a single machine, not a multi-node distributed cluster.
+- **BPAG Approximation:** `src/python/bpag/bpag_partitioner.py` remains explicitly documented as an approximation from public Springer metadata (`docs/BPAG_REPRODUCTION_NOTES.md`).
+- **Tests:** `75/75` Python pytest tests (`.\.venv\Scripts\python.exe -m pytest tests/ -q`) and `5/5` Scala Maven tests (`mvn -f src/scala/pom.xml test -B`) pass.
