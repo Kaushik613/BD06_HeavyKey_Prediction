@@ -1,0 +1,59 @@
+# BD-06 Heavy-Key Prediction — Default Experiment Configuration
+# This file defines the default parameters for all experiments.
+# Override specific values per experiment in separate config files.
+
+# --- Random seed for reproducibility ---
+seed: 42
+
+# --- Data generation ---
+data:
+  num_distinct_keys: 100000     # C: number of distinct keys
+  num_records: 10000000          # N: total records to generate
+  zipf_s: 1.0                   # Zipf skew parameter
+
+# --- Count-Min Sketch ---
+cms:
+  width: 4096                   # counters per row
+  depth: 5                      # number of hash function rows
+
+# --- HyperLogLog ---
+hll:
+  precision: 12                 # p: number of register index bits (m = 2^p)
+
+# --- Reservoir Sampling ---
+reservoir:
+  size: 1024                    # k: reservoir capacity
+
+# --- Heavy-Key Prediction ---
+predictor:
+  threshold_multiplier: 5.0    # alpha: key is heavy if freq > alpha * (N/C)
+
+# --- Salting ---
+salting:
+  salt_factor: 8               # number of partitions per heavy key
+
+# --- Evaluation ---
+evaluation:
+  top_k_values: [10, 50, 100]  # k values for top-k overlap metric
+  repetitions: 5               # runs per configuration
+  timing_repetitions: 10       # runs for timing experiments
+
+# --- Experiment sweep ranges (for parameter sensitivity) ---
+sweep:
+  zipf_s_values: [0.5, 1.0, 1.5, 2.0]
+  cms_width_values: [1024, 4096, 16384]
+  cms_depth_values: [3, 5, 7]
+  hll_precision_values: [10, 12, 14]
+  reservoir_size_values: [256, 1024, 4096]
+  threshold_multiplier_values: [2.0, 5.0, 10.0]
+  num_records_values: [1000000, 10000000, 100000000]
+  num_distinct_keys_values: [10000, 100000, 1000000]
+  salt_factor_values: [4, 8, 16]
+
+# --- Spark (for Phase 4, not used yet) ---
+spark:
+  master: "local[*]"
+  app_name: "BD06_HeavyKeyPrediction"
+  adaptive_enabled: false       # Set true for AQE baseline
+  skew_join_enabled: false
+

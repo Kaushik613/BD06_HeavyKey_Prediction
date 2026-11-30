@@ -1,0 +1,5 @@
+records,distinct_keys,zipf_s,runs,precision_mean,precision_std,recall_mean,recall_std,f1_mean,f1_std,top100_jaccard_mean,top100_jaccard_std,scan_overhead_pct_mean,scan_overhead_pct_std,total_sketch_memory_estimate_bytes_mean,total_sketch_memory_estimate_bytes_std
+100000,10000,0.5,2,0.7742,0.0012,0.5503,0.0188,0.6432,0.0132,0.4853,0.0208,2182.135,502.958,227328,0.0
+100000,10000,1.0,2,1.0,0.0,0.6388,0.012,0.7796,0.0089,0.7722,0.0887,2710.265,124.5851,227328,0.0
+100000,10000,1.5,2,1.0,0.0,0.3705,0.0022,0.5408,0.0023,0.315,0.0071,2947.89,501.7771,227328,0.0
+100000,10000,2.0,2,1.0,0.0,0.2001,0.0081,0.3336,0.0112,0.07,0.0,3347.99,329.54,227328,0.0

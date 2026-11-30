@@ -72,7 +72,11 @@ def run_one(n: int, distinct: int, skew: float, seed: int, params: dict) -> dict
     unsalted_heavy_max = max((exact[k] for k in true_heavy), default=0)
     return {
         "records": n, "distinct_keys": distinct, "zipf_s": skew, "seed": seed,
-        **params, "true_heavy_count": len(true_heavy), "predicted_heavy_count": len(predicted),
+        "width": params["width"], "depth": params["depth"],
+        "hll_precision": params["precision"],
+        "reservoir_size": params["reservoir_size"],
+        "alpha": params["alpha"], "salt_factor": params["salt_factor"],
+        "true_heavy_count": len(true_heavy), "predicted_heavy_count": len(predicted),
         "precision": metrics.precision, "recall": metrics.recall, "f1": metrics.f1_score,
         "tp": metrics.true_positives, "fp": metrics.false_positives, "fn": metrics.false_negatives,
         "top100_jaccard": overlap, "baseline_scan_seconds": round(baseline_seconds, 6),
