@@ -247,7 +247,7 @@ def main():
                 if metric in ("salted_max_partition_load", "salted_imbalance_ratio"):
                     base = results[results.strategy == "oracle"].sort_values("skew")
                     base_col = "baseline_max_partition_load" if metric == "salted_max_partition_load" else "baseline_imbalance_ratio"
-                    plt.plot(base.skew, base[base_col], marker="x", linestyle="--", label="Baseline")
+                    plt.plot(base["skew"], base[base_col], marker="x", linestyle="--", label="Baseline")
             plt.xlabel("Zipf skew")
             plt.ylabel(ylabel)
             plt.title(title)
