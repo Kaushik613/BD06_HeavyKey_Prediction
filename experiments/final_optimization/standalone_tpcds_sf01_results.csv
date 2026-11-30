@@ -1,0 +1,9 @@
+master,scale_factor,rows,zipf_s,strategy,wall_sec,max_median_task_ratio,total_shuffle_bytes,f1,correctness
+spark://127.0.0.1:7077,0.1,288464,0.5,Default,0.1205,2.226,341200,1.0,True
+spark://127.0.0.1:7077,0.1,288464,0.5,Predictor,0.2649,1.933,592694,1.0,True
+spark://127.0.0.1:7077,0.1,288464,1.0,Default,0.1415,1.667,353944,1.0,True
+spark://127.0.0.1:7077,0.1,288464,1.0,Predictor,0.3127,2.795,718445,1.0,True
+spark://127.0.0.1:7077,0.1,288464,1.5,Default,0.1131,1.678,174240,1.0,True
+spark://127.0.0.1:7077,0.1,288464,1.5,Predictor,0.2935,2.121,405675,1.0,True
+spark://127.0.0.1:7077,0.1,288464,2.0,Default,0.1076,2.265,58854,1.0,True
+spark://127.0.0.1:7077,0.1,288464,2.0,Predictor,0.2318,2.817,129354,1.0,True

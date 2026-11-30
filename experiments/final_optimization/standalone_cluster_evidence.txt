@@ -1,0 +1,30 @@
+=== SPARK STANDALONE CLUSTER PROCESSES ===
+628 Master
+854 Worker
+779 Worker
+1004 Jps
+
+=== MASTER REST JSON (http://127.0.0.1:8080/json/) ===
+url: spark://127.0.0.1:7077 status: ALIVE aliveworkers: 2
+  worker: worker-20261130075353-127.0.0.1-37167 127.0.0.1 37167 cores= 4 mem= 1536 state= ALIVE
+  worker: worker-20261130075351-127.0.0.1-36449 127.0.0.1 36449 cores= 4 mem= 1536 state= ALIVE
+
+=== SMOKE TEST OUTPUT ===
+26/11/30 07:54:00 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Master URL: spark://127.0.0.1:7077 | Alive Workers: 2
+  Worker worker-20261130075353-127.0.0.1-37167: host=127.0.0.1:37167 cores=4 mem=1536MB
+  Worker worker-20261130075351-127.0.0.1-36449: host=127.0.0.1:36449 cores=4 mem=1536MB
+Spark Version: 3.5.4
+Spark Master:  spark://127.0.0.1:7077
+Tasks executed: 8 across 4 worker JVM PIDs: [1373, 1374, 1375, 1378]
+  part=0 host=KAUSHIK pid=1374 count=12500
+  part=1 host=KAUSHIK pid=1378 count=12500
+  part=2 host=KAUSHIK pid=1373 count=12500
+  part=3 host=KAUSHIK pid=1375 count=12500
+  part=4 host=KAUSHIK pid=1378 count=12500
+  part=5 host=KAUSHIK pid=1374 count=12500
+  part=6 host=KAUSHIK pid=1373 count=12500
+  part=7 host=KAUSHIK pid=1375 count=12500
+Scala HeavyKeySketchProfiler totalCount=10000, estCard=50.3
+
+=== MASTER LOG TAIL ===
