@@ -1,0 +1,5 @@
+zipf_s,records,base_rdd_count_sec,jvm_sketch_scan_sec,jvm_scan_overhead_pct,jvm_predicted_heavy_count
+0.5,150000,0.7679,1.358,76.84,44
+1.0,150000,0.3291,0.0654,-80.13,99
+1.5,150000,0.3137,0.0441,-85.94,33
+2.0,150000,0.3261,0.0474,-85.48,7

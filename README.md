@@ -336,3 +336,18 @@ The BD-06 project successfully implements and validates a sketch-based heavy-key
 3. Vitter, J. S. (1985). "Random Sampling with a Reservoir." *ACM Transactions on Mathematical Software*, 11(1), pp. 37–57.
 4. Apache Spark 3.5 Documentation — Adaptive Query Execution. https://spark.apache.org/docs/3.5.0/sql-performance-tuning.html
 5. TPC-DS Benchmark Specification. https://www.tpc.org/tpcds/
+6. Yang, L., Xiao, X., Zhang, X., Hu, Z., & Tang, Z. (2023). "A Real-Time Partition Generation Mechanism for Data Skew Mitigation in Spark Computing Environment." *Journal of Grid Computing*, Springer. https://doi.org/10.1007/s10723-023-09700-y
+
+---
+
+## 24. Rubric Gap Remediation Extension (`rubric-gap-remediation`)
+
+The `rubric-gap-remediation` branch extends the baseline project to cover the remaining original BD-06 specification items:
+
+- **BPAG Approximation (`src/python/bpag/`):** Documented approximation of Yang et al. (2023) step-size sampling + HWKP/LWKP partitioning, verified by 11 unit tests (`tests/test_bpag.py`).
+- **Scala Spark 3.5.4 SQL Extension (`src/scala/`):** Maven project (`Scala 2.12.18`, `Spark 3.5.4`) implementing `HeavyKeySketchExtension` (`SparkSessionExtensions`), `HeavyKeyOptimizerRule`, executor-side `HeavyKeySketchProfiler`, and `StageMetricsCollector` (`mvn test`: 5/5 ScalaTests pass).
+- **Sketch Size vs. Accuracy Tuning (`experiments/rubric_remediation/tune_sketches.py`):** 12-configuration sweep with held-out validation/test split.
+- **TPC-DS with Zipf Skew (`experiments/rubric_remediation/tpcds_experiment.py`):** DuckDB `dsdgen(sf=0.01)` with Zipf-skewed `ss_item_sk`.
+- **Five-Strategy & Spark 3.5.4 Benchmarks (`baseline_comparison.py`, `spark35_benchmark.py`):** Compares Default, Spark AQE (`skewJoin`), BPAG approximation, Predictor salting, and Oracle salting across Group-By and Equi-Join in Spark 3.5.4 `local[*]` mode.
+- **Join Salting Correctness & FP/FN Analysis (`join_salting_correctness.py`):** Verifies 100% exact equality for salted Group-By and Equi-Join.
+- **Full Remediation Report:** See [`Heavy_Key_Prediction_Rubric_Remediation_Report.md`](Heavy_Key_Prediction_Rubric_Remediation_Report.md) and [`Heavy_Key_Prediction_Rubric_Remediation_Report.docx`](Heavy_Key_Prediction_Rubric_Remediation_Report.docx).

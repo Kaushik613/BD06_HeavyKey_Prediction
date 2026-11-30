@@ -1,0 +1,17 @@
+test,correct,original_distinct,salted_distinct,unsalted_distinct,original_total,unsalted_total,gt_join_pairs,salted_join_pairs,missing_pairs,extra_pairs
+GroupBy_oracle_s0.5,True,5000,5371,5000,100000,100000,,,,
+GroupBy_predictor_s0.5,True,5000,5336,5000,100000,100000,,,,
+Join_oracle_s0.5,True,,,,,,39326,39326,0,0
+Join_predictor_s0.5,True,,,,,,39326,39326,0,0
+GroupBy_oracle_s1.0,True,4857,5634,4857,100000,100000,,,,
+GroupBy_predictor_s1.0,True,4857,5501,4857,100000,100000,,,,
+Join_oracle_s1.0,True,,,,,,38286,38286,0,0
+Join_predictor_s1.0,True,,,,,,38286,38286,0,0
+GroupBy_oracle_s1.5,True,1976,2347,1976,100000,100000,,,,
+GroupBy_predictor_s1.5,True,1976,2165,1976,100000,100000,,,,
+Join_oracle_s1.5,True,,,,,,100000,100000,0,0
+Join_predictor_s1.5,True,,,,,,100000,100000,0,0
+GroupBy_oracle_s2.0,True,409,577,409,100000,100000,,,,
+GroupBy_predictor_s2.0,True,409,458,409,100000,100000,,,,
+Join_oracle_s2.0,True,,,,,,100000,100000,0,0
+Join_predictor_s2.0,True,,,,,,100000,100000,0,0
