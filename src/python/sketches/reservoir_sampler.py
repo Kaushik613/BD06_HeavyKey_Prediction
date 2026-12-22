@@ -1,7 +1,8 @@
-"""Reservoir Sampling (Algorithm R) for uniform random sampling from a stream.
+"""Reservoir Sampling (Vitter's Algorithm L) for uniform random sampling from a stream.
 
 Maintains a fixed-size sample of k elements from a stream of unknown length,
-where each element has an equal probability of being in the sample.
+where each element has an equal probability of being in the sample. Uses
+geometric skip gaps to reduce RNG calls from O(N) (Algorithm R) to O(k log(N/k)).
 
 Reference:
     Vitter, "Random Sampling with a Reservoir" (1985).

@@ -1,0 +1,297 @@
+{
+  "config": {
+    "cms_width": 4096,
+    "cms_depth": 5,
+    "hll_precision": 12,
+    "reservoir_size": 1024,
+    "alpha": 5.0,
+    "seed": 42,
+    "split_mode": "hash",
+    "sample_stride": 5,
+    "observation_fraction": 0.2,
+    "hash_backend": "blake2b_deterministic_fallback",
+    "mmh3_available": false,
+    "python_version": "3.12.10",
+    "pyarrow_version": "25.0.1",
+    "numpy_version": "2.4.2",
+    "leakage_prevention": "Predictor observes ONLY split_mode=hash (~20.0% of rows); evaluated strictly against the disjoint unseen evaluation split."
+  },
+  "keys": {
+    "PULocationID": {
+      "observation_valid_rows": 873915,
+      "evaluation_valid_rows": 3492179,
+      "evaluation_distinct_keys": 260,
+      "hll_cardinality_estimate_obs": 252.63,
+      "hll_rel_error_pct": 2.83,
+      "obs_threshold": 17296.12,
+      "eval_ground_truth_threshold": 67157.29,
+      "true_heavy_count_eval": 22,
+      "predicted_heavy_count": 19,
+      "precision": 1.0,
+      "recall": 0.8636,
+      "f1": 0.9268,
+      "tp": 19,
+      "fp": 0,
+      "fn": 3,
+      "top10_jaccard": 1.0,
+      "sketch_memory_nominal_bytes": 227328,
+      "adaptive_decision": {
+        "bypass": false,
+        "skew_score": 0.5476,
+        "total_keys_salted": 19,
+        "rationale": "Skew score 0.5476 >= 0.15; salting 19 key(s) (confidence >= 0.4, top-20 cap).",
+        "heavy_keys": {
+          "236": 8,
+          "237": 8,
+          "161": 7,
+          "132": 7,
+          "142": 7,
+          "162": 6,
+          "79": 6,
+          "186": 6,
+          "230": 6,
+          "138": 6,
+          "239": 6,
+          "68": 6,
+          "234": 6,
+          "170": 6,
+          "163": 6,
+          "141": 6,
+          "48": 6,
+          "249": 5,
+          "140": 5
+        }
+      },
+      "top_predicted_keys": [
+        {
+          "key": "237",
+          "zone": "Upper East Side South",
+          "borough": "Manhattan",
+          "obs_cms_est": 40674,
+          "confidence": 1.0,
+          "eval_exact_count": 162367,
+          "adaptive_salt_factor": 8
+        },
+        {
+          "key": "236",
+          "zone": "Upper East Side North",
+          "borough": "Manhattan",
+          "obs_cms_est": 36487,
+          "confidence": 1.0,
+          "eval_exact_count": 144842,
+          "adaptive_salt_factor": 8
+        },
+        {
+          "key": "161",
+          "zone": "Midtown Center",
+          "borough": "Manhattan",
+          "obs_cms_est": 34464,
+          "confidence": 0.9974,
+          "eval_exact_count": 137570,
+          "adaptive_salt_factor": 7
+        },
+        {
+          "key": "132",
+          "zone": "JFK Airport",
+          "borough": "Queens",
+          "obs_cms_est": 30711,
+          "confidence": 0.9215,
+          "eval_exact_count": 121567,
+          "adaptive_salt_factor": 7
+        },
+        {
+          "key": "142",
+          "zone": "Lincoln Square East",
+          "borough": "Manhattan",
+          "obs_cms_est": 27088,
+          "confidence": 0.8481,
+          "eval_exact_count": 108559,
+          "adaptive_salt_factor": 7
+        },
+        {
+          "key": "162",
+          "zone": "Midtown East",
+          "borough": "Manhattan",
+          "obs_cms_est": 25679,
+          "confidence": 0.8196,
+          "eval_exact_count": 102369,
+          "adaptive_salt_factor": 6
+        },
+        {
+          "key": "79",
+          "zone": "East Village",
+          "borough": "Manhattan",
+          "obs_cms_est": 24421,
+          "confidence": 0.7942,
+          "eval_exact_count": 97681,
+          "adaptive_salt_factor": 6
+        },
+        {
+          "key": "186",
+          "zone": "Penn Station/Madison Sq West",
+          "borough": "Manhattan",
+          "obs_cms_est": 24225,
+          "confidence": 0.7902,
+          "eval_exact_count": 97348,
+          "adaptive_salt_factor": 6
+        },
+        {
+          "key": "230",
+          "zone": "Times Sq/Theatre District",
+          "borough": "Manhattan",
+          "obs_cms_est": 23350,
+          "confidence": 0.7725,
+          "eval_exact_count": 92599,
+          "adaptive_salt_factor": 6
+        },
+        {
+          "key": "138",
+          "zone": "LaGuardia Airport",
+          "borough": "Queens",
+          "obs_cms_est": 23318,
+          "confidence": 0.7719,
+          "eval_exact_count": 93162,
+          "adaptive_salt_factor": 6
+        }
+      ]
+    },
+    "DOLocationID": {
+      "observation_valid_rows": 873915,
+      "evaluation_valid_rows": 3492179,
+      "evaluation_distinct_keys": 260,
+      "hll_cardinality_estimate_obs": 261.15,
+      "hll_rel_error_pct": 0.44,
+      "obs_threshold": 16731.98,
+      "eval_ground_truth_threshold": 67157.29,
+      "true_heavy_count_eval": 18,
+      "predicted_heavy_count": 19,
+      "precision": 0.9474,
+      "recall": 1.0,
+      "f1": 0.973,
+      "tp": 18,
+      "fp": 1,
+      "fn": 0,
+      "top10_jaccard": 1.0,
+      "sketch_memory_nominal_bytes": 227328,
+      "adaptive_decision": {
+        "bypass": false,
+        "skew_score": 0.4871,
+        "total_keys_salted": 19,
+        "rationale": "Skew score 0.4871 >= 0.15; salting 19 key(s) (confidence >= 0.4, top-20 cap).",
+        "heavy_keys": {
+          "236": 8,
+          "237": 8,
+          "161": 7,
+          "142": 6,
+          "239": 6,
+          "170": 6,
+          "162": 6,
+          "230": 6,
+          "141": 6,
+          "68": 6,
+          "79": 6,
+          "234": 6,
+          "163": 6,
+          "238": 6,
+          "246": 6,
+          "48": 6,
+          "263": 6,
+          "186": 5,
+          "140": 6
+        }
+      },
+      "top_predicted_keys": [
+        {
+          "key": "236",
+          "zone": "Upper East Side North",
+          "borough": "Manhattan",
+          "obs_cms_est": 36283,
+          "confidence": 1.0,
+          "eval_exact_count": 146268,
+          "adaptive_salt_factor": 8
+        },
+        {
+          "key": "237",
+          "zone": "Upper East Side South",
+          "borough": "Manhattan",
+          "obs_cms_est": 36081,
+          "confidence": 1.0,
+          "eval_exact_count": 144872,
+          "adaptive_salt_factor": 8
+        },
+        {
+          "key": "161",
+          "zone": "Midtown Center",
+          "borough": "Manhattan",
+          "obs_cms_est": 28951,
+          "confidence": 0.9056,
+          "eval_exact_count": 114391,
+          "adaptive_salt_factor": 7
+        },
+        {
+          "key": "142",
+          "zone": "Lincoln Square East",
+          "borough": "Manhattan",
+          "obs_cms_est": 23518,
+          "confidence": 0.792,
+          "eval_exact_count": 94060,
+          "adaptive_salt_factor": 6
+        },
+        {
+          "key": "230",
+          "zone": "Times Sq/Theatre District",
+          "borough": "Manhattan",
+          "obs_cms_est": 22718,
+          "confidence": 0.766,
+          "eval_exact_count": 91469,
+          "adaptive_salt_factor": 6
+        },
+        {
+          "key": "239",
+          "zone": "Upper West Side South",
+          "borough": "Manhattan",
+          "obs_cms_est": 22638,
+          "confidence": 0.7735,
+          "eval_exact_count": 90027,
+          "adaptive_salt_factor": 6
+        },
+        {
+          "key": "170",
+          "zone": "Murray Hill",
+          "borough": "Manhattan",
+          "obs_cms_est": 22532,
+          "confidence": 0.7713,
+          "eval_exact_count": 89565,
+          "adaptive_salt_factor": 6
+        },
+        {
+          "key": "162",
+          "zone": "Midtown East",
+          "borough": "Manhattan",
+          "obs_cms_est": 22389,
+          "confidence": 0.7683,
+          "eval_exact_count": 90200,
+          "adaptive_salt_factor": 6
+        },
+        {
+          "key": "141",
+          "zone": "Lenox Hill West",
+          "borough": "Manhattan",
+          "obs_cms_est": 21489,
+          "confidence": 0.7495,
+          "eval_exact_count": 85715,
+          "adaptive_salt_factor": 6
+        },
+        {
+          "key": "68",
+          "zone": "East Chelsea",
+          "borough": "Manhattan",
+          "obs_cms_est": 21252,
+          "confidence": 0.7445,
+          "eval_exact_count": 85792,
+          "adaptive_salt_factor": 6
+        }
+      ]
+    }
+  }
+}

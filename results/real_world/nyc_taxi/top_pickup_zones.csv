@@ -1,0 +1,11 @@
+rank,location_id,count,pct_of_valid,pct_of_total,Borough,Zone,service_zone
+1,237,203041,4.6504,4.6504,Manhattan,Upper East Side South,Yellow Zone
+2,236,181329,4.1531,4.1531,Manhattan,Upper East Side North,Yellow Zone
+3,161,172034,3.9402,3.9402,Manhattan,Midtown Center,Yellow Zone
+4,132,152278,3.4877,3.4877,Queens,JFK Airport,Airports
+5,142,135647,3.1068,3.1068,Manhattan,Lincoln Square East,Yellow Zone
+6,162,128048,2.9328,2.9328,Manhattan,Midtown East,Yellow Zone
+7,79,122102,2.7966,2.7966,Manhattan,East Village,Yellow Zone
+8,186,121573,2.7845,2.7845,Manhattan,Penn Station/Madison Sq West,Yellow Zone
+9,138,116480,2.6678,2.6678,Queens,LaGuardia Airport,Airports
+10,230,115949,2.6557,2.6557,Manhattan,Times Sq/Theatre District,Yellow Zone

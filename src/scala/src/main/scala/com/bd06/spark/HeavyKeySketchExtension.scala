@@ -35,11 +35,11 @@ object SketchExtensionConfig {
   }
 }
 
-/** Catalyst Optimizer Rule registered by HeavyKeySketchExtension.
+/** Catalyst Observer Rule registered by HeavyKeySketchExtension.
   *
-  * Tracks analyzed shuffle-producing operators (Aggregate, Join) when the
-  * extension is active, proving the SparkSessionExtensions hook is loaded
-  * into Catalyst's optimizer pipeline.
+  * NOTE: This rule is observer-only — it counts analyzed shuffle-producing
+  * operators (Aggregate, Join) and returns the logical plan unmodified.
+  * It does NOT automatically rewrite queries or inject salting.
   */
 class HeavyKeyOptimizerRule(spark: SparkSession) extends Rule[LogicalPlan] {
   override def apply(plan: LogicalPlan): LogicalPlan = {
@@ -73,7 +73,9 @@ class HeavyKeySketchExtension extends (org.apache.spark.sql.SparkSessionExtensio
         ),
         (children: Seq[org.apache.spark.sql.catalyst.expressions.Expression]) => {
           require(children.size == 4, "bd06_salt_key requires (key, isHeavy, saltFactor, rowId)")
-          // Deterministic Spark SQL expression wrapper is provided via UDF registration in HeavyKeySketchProfiler
+          // Placeholder expression: computes Murmur3Hash over arguments rather than actual key salting.
+          // Actual per-key salting in Spark benchmarks is performed via DataFrame SQL expressions
+          // in `src/python/salting/adaptive_salting.py` (`build_adaptive_salted_df`).
           Murmur3Hash(children, 42)
         }
       )

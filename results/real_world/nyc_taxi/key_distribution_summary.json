@@ -1,0 +1,58 @@
+{
+  "PULocationID": {
+    "total_rows": 4366094,
+    "valid_records": 4366094,
+    "null_count": 0,
+    "invalid_count": 0,
+    "distinct_valid_keys": 260,
+    "mean_freq": 16792.67,
+    "median_freq": 788.0,
+    "std_freq": 36205.84,
+    "min_freq": 1,
+    "max_freq": 203041,
+    "max_over_mean_ratio": 12.091,
+    "top_1_pct_valid": 4.6504,
+    "top_5_pct_valid": 19.3383,
+    "top_10_pct_valid": 33.1757,
+    "gini_coefficient": 0.8221,
+    "freq_buckets": {
+      "1_to_10": 5,
+      "11_to_100": 31,
+      "101_to_1000": 105,
+      "1001_to_10000": 57,
+      "10001_to_100000": 47,
+      "gt_100000": 15
+    },
+    "heavy_key_count_alpha_5": 22,
+    "heavy_key_count_alpha_3": 35,
+    "heavy_key_count_alpha_2": 44
+  },
+  "DOLocationID": {
+    "total_rows": 4366094,
+    "valid_records": 4366094,
+    "null_count": 0,
+    "invalid_count": 0,
+    "distinct_valid_keys": 260,
+    "mean_freq": 16792.67,
+    "median_freq": 1760.0,
+    "std_freq": 32369.24,
+    "min_freq": 8,
+    "max_freq": 182551,
+    "max_over_mean_ratio": 10.8709,
+    "top_1_pct_valid": 4.1811,
+    "top_5_pct_valid": 16.917,
+    "top_10_pct_valid": 29.5507,
+    "gini_coefficient": 0.776,
+    "freq_buckets": {
+      "1_to_10": 2,
+      "11_to_100": 13,
+      "101_to_1000": 73,
+      "1001_to_10000": 101,
+      "10001_to_100000": 60,
+      "gt_100000": 11
+    },
+    "heavy_key_count_alpha_5": 18,
+    "heavy_key_count_alpha_3": 31,
+    "heavy_key_count_alpha_2": 45
+  }
+}

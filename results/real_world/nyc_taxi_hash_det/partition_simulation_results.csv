@@ -1,0 +1,7 @@
+key_column,strategy,execution_mode,num_partitions,eval_rows,keys_salted,max_load,min_load,mean_load,imbalance_ratio,load_cv
+PULocationID,Default,python_partition_simulation_not_spark,8,3492179,0,654784,206121,436522.38,1.5,0.4061
+PULocationID,Fixed_Salting,python_partition_simulation_not_spark,8,3492179,19,574947,264978,436522.38,1.3171,0.2567
+PULocationID,Adaptive_Salting,python_partition_simulation_not_spark,8,3492179,19,591324,301483,436522.38,1.3546,0.2362
+DOLocationID,Default,python_partition_simulation_not_spark,8,3492179,0,671303,218734,436522.38,1.5378,0.4194
+DOLocationID,Fixed_Salting,python_partition_simulation_not_spark,8,3492179,19,584269,354233,436522.38,1.3385,0.1939
+DOLocationID,Adaptive_Salting,python_partition_simulation_not_spark,8,3492179,19,569358,355736,436522.38,1.3043,0.1856

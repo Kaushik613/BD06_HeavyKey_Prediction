@@ -19,6 +19,7 @@ Reference:
 
 from __future__ import annotations
 
+import hashlib
 from typing import Iterable
 
 import numpy as np
@@ -79,23 +80,26 @@ class CountMinSketch:
     # Hashing helpers
     # ------------------------------------------------------------------
     def _hash_pair(self, key: str) -> tuple[int, int]:
-        """Return (h1, h2) from a single mmh3.hash64 call."""
+        """Return (h1, h2) from a single mmh3.hash64 call (or deterministic BLAKE2b fallback)."""
         if _HAS_MMH3:
             a, b = mmh3.hash64(key, seed=self.seed, signed=False)
             return int(a), int(b)
-        h = hash((key, self.seed))
+        payload = f"{self.seed}:{key}".encode("utf-8")
+        digest = hashlib.blake2b(payload, digest_size=8).digest()
+        h = int.from_bytes(digest, "little", signed=False)
         return h & 0xFFFFFFFF, (h >> 32) & 0xFFFFFFFF
 
     def _hash(self, key: str, i: int) -> int:
         """Hash a key for the i-th row (backward-compatible single-row API).
 
-        Uses MurmurHash3 if available, otherwise falls back to Python's
-        built-in hash with seed mixing (less uniform but functional).
+        Uses MurmurHash3 if available, otherwise falls back to deterministic
+        BLAKE2b (consistent across Python processes regardless of PYTHONHASHSEED).
         """
         if _HAS_MMH3:
             return mmh3.hash(key, seed=self.seed + i, signed=False) % self.width
-        h = hash((key, self.seed + i))
-        return h % self.width
+        payload = f"{self.seed + i}:{key}".encode("utf-8")
+        digest = hashlib.blake2b(payload, digest_size=8).digest()
+        return int.from_bytes(digest, "little", signed=False) % self.width
 
     # ------------------------------------------------------------------
     # Core operations

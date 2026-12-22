@@ -1,0 +1,16 @@
+=== JAVA & PYTHON ===
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment (build 17.0.21.1+2-1-24.04.1-Ubuntu)
+OpenJDK 64-Bit Server VM (build 17.0.21.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)
+Python 3.12.3
+
+=== SPARK STANDALONE PROCESSES (jps) ===
+849 Worker
+933 Worker
+1096 Jps
+729 Master
+
+=== MASTER REST JSON (http://127.0.0.1:8080/json/) ===
+url: spark://127.0.0.1:7077 status: ALIVE aliveworkers: 2
+  worker: worker-20261222093432-127.0.0.1-42915 127.0.0.1 42915 cores= 4 mem= 1536 state= ALIVE
+  worker: worker-20261222093429-127.0.0.1-43223 127.0.0.1 43223 cores= 4 mem= 1536 state= ALIVE

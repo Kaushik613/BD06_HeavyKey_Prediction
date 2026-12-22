@@ -75,3 +75,10 @@ htmlcov/
 .venv-wsl/
 .sparkStaging/
 *.log
+
+# === Approved BD-06 release exclusions ===
+data/real_world/nyc_taxi/*.parquet
+results/**/event_logs/
+research/Source_Packs/
+diagnostics/coverage_html/
+submission/final_release_package/

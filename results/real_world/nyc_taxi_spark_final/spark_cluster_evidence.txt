@@ -1,0 +1,39 @@
+=== TIMESTAMP ===
+2026-12-22T10:30:20Z
+
+=== HOST RESOURCES (WSL2) ===
+16
+               total        used        free      shared  buff/cache   available
+Mem:           7.4Gi       1.3Gi       4.7Gi       3.9Mi       1.6Gi       6.1Gi
+Swap:          2.0Gi          0B       2.0Gi
+
+=== JAVA & PYTHON ===
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment (build 17.0.21.1+2-1-24.04.1-Ubuntu)
+OpenJDK 64-Bit Server VM (build 17.0.21.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)
+Python 3.12.3
+
+=== SPARK STANDALONE CONFIG ===
+SPARK_HOME=/home/kaushik/tools/spark-3.5.4-bin-hadoop3
+SPARK_MASTER_HOST=127.0.0.1
+SPARK_MASTER_PORT=7077
+SPARK_WORKER_INSTANCES=2
+SPARK_WORKER_CORES=4
+SPARK_WORKER_MEMORY=1536m
+spark.executor.cores=4 spark.executor.memory=1g spark.cores.max=8 spark.driver.memory=2g
+spark.eventLog.enabled=true spark.eventLog.dir=file:///mnt/d/BD06_HeavyKey_Prediction/results/real_world/nyc_taxi_spark_final/event_logs
+
+=== PRE-RUN SPARK STANDALONE PROCESSES (jps -l) ===
+640 org.apache.spark.deploy.master.Master
+1049 jdk.jcmd/sun.tools.jps.Jps
+795 org.apache.spark.deploy.worker.Worker
+875 org.apache.spark.deploy.worker.Worker
+
+=== PRE-RUN MASTER REST JSON (http://127.0.0.1:8080/json/) ===
+url: spark://127.0.0.1:7077 status: ALIVE aliveworkers: 2 cores: 8 memory: 3072
+  worker: worker-20261222103016-127.0.0.1-40303 127.0.0.1 40303 cores= 4 mem= 1536 state= ALIVE
+  worker: worker-20261222103013-127.0.0.1-39119 127.0.0.1 39119 cores= 4 mem= 1536 state= ALIVE
+
+=== EVENT LOG FILES ===
+total 27M
+-rwxrwxrwx 1 kaushik kaushik 27M Dec 22 10:32 app-20261222103028-0000

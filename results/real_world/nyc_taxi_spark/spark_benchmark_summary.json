@@ -1,0 +1,527 @@
+{
+  "environment": {
+    "spark_version": "3.5.4",
+    "java_version": "17.0.21.1",
+    "master": "spark://127.0.0.1:7077",
+    "python_version": "3.12.3",
+    "num_partitions": 8,
+    "repeats": 3,
+    "warmup_runs": 1,
+    "aqe_enabled": false,
+    "auto_broadcast_join_threshold": -1,
+    "executor_cores": 2,
+    "executor_memory": "1g",
+    "cores_max": 4,
+    "driver_memory": "2g",
+    "total_rows": 4366094,
+    "dim_rows": 265,
+    "prediction_source": "results/real_world/nyc_taxi_hash_det/sketch_prediction_results.json",
+    "leakage_free": true
+  },
+  "keys": {
+    "PULocationID": {
+      "prediction_quality_from_hash_split": {
+        "precision": 1.0,
+        "recall": 0.8636,
+        "f1": 0.9268,
+        "top10_jaccard": 1.0,
+        "hll_cardinality_estimate_obs": 252.63
+      },
+      "adaptive_decision_used": {
+        "bypass": false,
+        "skew_score": 0.5476,
+        "total_keys_salted": 19,
+        "rationale": "Skew score 0.5476 >= 0.15; salting 19 key(s) (confidence >= 0.4, top-20 cap).",
+        "heavy_keys": {
+          "236": 8,
+          "237": 8,
+          "161": 7,
+          "132": 7,
+          "142": 7,
+          "162": 6,
+          "79": 6,
+          "186": 6,
+          "230": 6,
+          "138": 6,
+          "239": 6,
+          "68": 6,
+          "234": 6,
+          "170": 6,
+          "163": 6,
+          "141": 6,
+          "48": 6,
+          "249": 5,
+          "140": 5
+        }
+      },
+      "partition_stats": {
+        "Default": {
+          "max_load": 962024,
+          "min_load": 211072,
+          "mean_load": 545761.75,
+          "imbalance_ratio": 1.7627,
+          "load_cv": 0.4349,
+          "partition_loads": [
+            211072,
+            673668,
+            707835,
+            562077,
+            334670,
+            512421,
+            402327,
+            962024
+          ]
+        },
+        "Fixed_Salting": {
+          "max_load": 693196,
+          "min_load": 388241,
+          "mean_load": 545761.75,
+          "imbalance_ratio": 1.2701,
+          "load_cv": 0.2103,
+          "partition_loads": [
+            388241,
+            526166,
+            684592,
+            693196,
+            638181,
+            435289,
+            477036,
+            523393
+          ]
+        },
+        "Adaptive_Salting": {
+          "max_load": 736763,
+          "min_load": 407673,
+          "mean_load": 545761.75,
+          "imbalance_ratio": 1.35,
+          "load_cv": 0.2291,
+          "partition_loads": [
+            407673,
+            525876,
+            736763,
+            702537,
+            608482,
+            424759,
+            450952,
+            509052
+          ]
+        }
+      },
+      "groupby": {
+        "Default": {
+          "raw_times_sec": [
+            0.5253,
+            0.4444,
+            0.7943
+          ],
+          "wall_sec_mean": 0.588,
+          "wall_sec_std": 0.1832,
+          "max_task_ms_mean": 105.67,
+          "median_task_ms_mean": 64.83,
+          "max_median_task_ratio": 1.624,
+          "task_count_mean": 16,
+          "shuffle_bytes_written": 34161,
+          "shuffle_bytes_read": 34161,
+          "total_shuffle_bytes": 68322,
+          "correctness": true,
+          "partition_stats": {
+            "max_load": 962024,
+            "min_load": 211072,
+            "mean_load": 545761.75,
+            "imbalance_ratio": 1.7627,
+            "load_cv": 0.4349,
+            "partition_loads": [
+              211072,
+              673668,
+              707835,
+              562077,
+              334670,
+              512421,
+              402327,
+              962024
+            ]
+          }
+        },
+        "Fixed_Salting": {
+          "raw_times_sec": [
+            0.8477,
+            0.6845,
+            0.7553
+          ],
+          "wall_sec_mean": 0.7625,
+          "wall_sec_std": 0.0818,
+          "max_task_ms_mean": 219.67,
+          "median_task_ms_mean": 21.17,
+          "max_median_task_ratio": 10.36,
+          "task_count_mean": 24,
+          "shuffle_bytes_written": 82368,
+          "shuffle_bytes_read": 82368,
+          "total_shuffle_bytes": 164736,
+          "correctness": true,
+          "partition_stats": {
+            "max_load": 693196,
+            "min_load": 388241,
+            "mean_load": 545761.75,
+            "imbalance_ratio": 1.2701,
+            "load_cv": 0.2103,
+            "partition_loads": [
+              388241,
+              526166,
+              684592,
+              693196,
+              638181,
+              435289,
+              477036,
+              523393
+            ]
+          }
+        },
+        "Adaptive_Salting": {
+          "raw_times_sec": [
+            0.6371,
+            0.6743,
+            0.5637
+          ],
+          "wall_sec_mean": 0.6251,
+          "wall_sec_std": 0.0563,
+          "max_task_ms_mean": 183.33,
+          "median_task_ms_mean": 18.83,
+          "max_median_task_ratio": 10.048,
+          "task_count_mean": 24,
+          "shuffle_bytes_written": 77820,
+          "shuffle_bytes_read": 77820,
+          "total_shuffle_bytes": 155640,
+          "correctness": true,
+          "partition_stats": {
+            "max_load": 736763,
+            "min_load": 407673,
+            "mean_load": 545761.75,
+            "imbalance_ratio": 1.35,
+            "load_cv": 0.2291,
+            "partition_loads": [
+              407673,
+              525876,
+              736763,
+              702537,
+              608482,
+              424759,
+              450952,
+              509052
+            ]
+          }
+        }
+      },
+      "join": {
+        "Default": {
+          "raw_times_sec": [
+            1.5995,
+            1.4339,
+            1.274
+          ],
+          "wall_sec_mean": 1.4358,
+          "wall_sec_std": 0.1627,
+          "max_task_ms_mean": 478.67,
+          "median_task_ms_mean": 155.0,
+          "max_median_task_ratio": 3.087,
+          "task_count_mean": 25,
+          "shuffle_bytes_written": 40097607,
+          "shuffle_bytes_read": 40097607,
+          "total_shuffle_bytes": 80195214,
+          "correctness": true,
+          "join_count": 4366094,
+          "join_sum_total_amount": 139525934.07
+        },
+        "Fixed_Salting": {
+          "raw_times_sec": [
+            2.2947,
+            1.8558,
+            1.8216
+          ],
+          "wall_sec_mean": 1.9907,
+          "wall_sec_std": 0.2638,
+          "max_task_ms_mean": 557,
+          "median_task_ms_mean": 310.0,
+          "max_median_task_ratio": 1.814,
+          "task_count_mean": 25,
+          "shuffle_bytes_written": 51449666,
+          "shuffle_bytes_read": 51449666,
+          "total_shuffle_bytes": 102899332,
+          "correctness": true,
+          "join_count": 4366094,
+          "join_sum_total_amount": 139525934.07
+        },
+        "Adaptive_Salting": {
+          "raw_times_sec": [
+            1.763,
+            2.017,
+            1.7781
+          ],
+          "wall_sec_mean": 1.8527,
+          "wall_sec_std": 0.1425,
+          "max_task_ms_mean": 496.33,
+          "median_task_ms_mean": 292.0,
+          "max_median_task_ratio": 1.703,
+          "task_count_mean": 25,
+          "shuffle_bytes_written": 50672399,
+          "shuffle_bytes_read": 50672399,
+          "total_shuffle_bytes": 101344799,
+          "correctness": true,
+          "join_count": 4366094,
+          "join_sum_total_amount": 139525934.07
+        }
+      }
+    },
+    "DOLocationID": {
+      "prediction_quality_from_hash_split": {
+        "precision": 0.9474,
+        "recall": 1.0,
+        "f1": 0.973,
+        "top10_jaccard": 1.0,
+        "hll_cardinality_estimate_obs": 261.15
+      },
+      "adaptive_decision_used": {
+        "bypass": false,
+        "skew_score": 0.4871,
+        "total_keys_salted": 19,
+        "rationale": "Skew score 0.4871 >= 0.15; salting 19 key(s) (confidence >= 0.4, top-20 cap).",
+        "heavy_keys": {
+          "236": 8,
+          "237": 8,
+          "161": 7,
+          "142": 6,
+          "239": 6,
+          "170": 6,
+          "162": 6,
+          "230": 6,
+          "141": 6,
+          "68": 6,
+          "79": 6,
+          "234": 6,
+          "163": 6,
+          "238": 6,
+          "246": 6,
+          "48": 6,
+          "263": 6,
+          "186": 5,
+          "140": 6
+        }
+      },
+      "partition_stats": {
+        "Default": {
+          "max_load": 994046,
+          "min_load": 225483,
+          "mean_load": 545761.75,
+          "imbalance_ratio": 1.8214,
+          "load_cv": 0.4406,
+          "partition_loads": [
+            225483,
+            584581,
+            722635,
+            625887,
+            385396,
+            442975,
+            385091,
+            994046
+          ]
+        },
+        "Fixed_Salting": {
+          "max_load": 659989,
+          "min_load": 369359,
+          "mean_load": 545761.75,
+          "imbalance_ratio": 1.2093,
+          "load_cv": 0.178,
+          "partition_loads": [
+            369359,
+            633428,
+            586974,
+            659989,
+            505895,
+            499248,
+            490152,
+            621049
+          ]
+        },
+        "Adaptive_Salting": {
+          "max_load": 656035,
+          "min_load": 377807,
+          "mean_load": 545761.75,
+          "imbalance_ratio": 1.2021,
+          "load_cv": 0.1813,
+          "partition_loads": [
+            377807,
+            652373,
+            610382,
+            656035,
+            503260,
+            486897,
+            479296,
+            600044
+          ]
+        }
+      },
+      "groupby": {
+        "Default": {
+          "raw_times_sec": [
+            0.4208,
+            0.5055,
+            0.5916
+          ],
+          "wall_sec_mean": 0.506,
+          "wall_sec_std": 0.0854,
+          "max_task_ms_mean": 142.67,
+          "median_task_ms_mean": 66.33,
+          "max_median_task_ratio": 2.146,
+          "task_count_mean": 16,
+          "shuffle_bytes_written": 35098,
+          "shuffle_bytes_read": 35098,
+          "total_shuffle_bytes": 70196,
+          "correctness": true,
+          "partition_stats": {
+            "max_load": 994046,
+            "min_load": 225483,
+            "mean_load": 545761.75,
+            "imbalance_ratio": 1.8214,
+            "load_cv": 0.4406,
+            "partition_loads": [
+              225483,
+              584581,
+              722635,
+              625887,
+              385396,
+              442975,
+              385091,
+              994046
+            ]
+          }
+        },
+        "Fixed_Salting": {
+          "raw_times_sec": [
+            1.2293,
+            1.0098,
+            0.9244
+          ],
+          "wall_sec_mean": 1.0545,
+          "wall_sec_std": 0.1573,
+          "max_task_ms_mean": 351.33,
+          "median_task_ms_mean": 24.0,
+          "max_median_task_ratio": 15.267,
+          "task_count_mean": 24,
+          "shuffle_bytes_written": 82206,
+          "shuffle_bytes_read": 82206,
+          "total_shuffle_bytes": 164412,
+          "correctness": true,
+          "partition_stats": {
+            "max_load": 659989,
+            "min_load": 369359,
+            "mean_load": 545761.75,
+            "imbalance_ratio": 1.2093,
+            "load_cv": 0.178,
+            "partition_loads": [
+              369359,
+              633428,
+              586974,
+              659989,
+              505895,
+              499248,
+              490152,
+              621049
+            ]
+          }
+        },
+        "Adaptive_Salting": {
+          "raw_times_sec": [
+            0.9833,
+            1.013,
+            0.9803
+          ],
+          "wall_sec_mean": 0.9922,
+          "wall_sec_std": 0.0181,
+          "max_task_ms_mean": 335.67,
+          "median_task_ms_mean": 18.0,
+          "max_median_task_ratio": 18.73,
+          "task_count_mean": 24,
+          "shuffle_bytes_written": 76711,
+          "shuffle_bytes_read": 76711,
+          "total_shuffle_bytes": 153423,
+          "correctness": true,
+          "partition_stats": {
+            "max_load": 656035,
+            "min_load": 377807,
+            "mean_load": 545761.75,
+            "imbalance_ratio": 1.2021,
+            "load_cv": 0.1813,
+            "partition_loads": [
+              377807,
+              652373,
+              610382,
+              656035,
+              503260,
+              486897,
+              479296,
+              600044
+            ]
+          }
+        }
+      },
+      "join": {
+        "Default": {
+          "raw_times_sec": [
+            2.7106,
+            1.5534,
+            1.3145
+          ],
+          "wall_sec_mean": 1.8595,
+          "wall_sec_std": 0.7467,
+          "max_task_ms_mean": 617.33,
+          "median_task_ms_mean": 215.67,
+          "max_median_task_ratio": 3.006,
+          "task_count_mean": 25,
+          "shuffle_bytes_written": 41296179,
+          "shuffle_bytes_read": 41296179,
+          "total_shuffle_bytes": 82592358,
+          "correctness": true,
+          "join_count": 4366094,
+          "join_sum_total_amount": 139525934.07
+        },
+        "Fixed_Salting": {
+          "raw_times_sec": [
+            1.7268,
+            1.6911,
+            1.6788
+          ],
+          "wall_sec_mean": 1.6989,
+          "wall_sec_std": 0.0249,
+          "max_task_ms_mean": 404,
+          "median_task_ms_mean": 319.67,
+          "max_median_task_ratio": 1.264,
+          "task_count_mean": 25,
+          "shuffle_bytes_written": 52121967,
+          "shuffle_bytes_read": 52121967,
+          "total_shuffle_bytes": 104243934,
+          "correctness": true,
+          "join_count": 4366094,
+          "join_sum_total_amount": 139525934.07
+        },
+        "Adaptive_Salting": {
+          "raw_times_sec": [
+            2.7933,
+            2.106,
+            1.7992
+          ],
+          "wall_sec_mean": 2.2328,
+          "wall_sec_std": 0.509,
+          "max_task_ms_mean": 603,
+          "median_task_ms_mean": 362.67,
+          "max_median_task_ratio": 1.631,
+          "task_count_mean": 25,
+          "shuffle_bytes_written": 51483011,
+          "shuffle_bytes_read": 51483011,
+          "total_shuffle_bytes": 102966022,
+          "correctness": true,
+          "join_count": 4366094,
+          "join_sum_total_amount": 139525934.07
+        }
+      }
+    }
+  }
+}

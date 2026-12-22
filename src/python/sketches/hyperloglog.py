@@ -13,6 +13,7 @@ Reference:
 
 from __future__ import annotations
 
+import hashlib
 import math
 from typing import Iterable
 
@@ -65,11 +66,12 @@ class HyperLogLog:
         return np.frombuffer(self._registers, dtype=np.uint8)
 
     def _hash(self, key: str) -> int:
-        """Return a 32-bit unsigned hash of the key."""
+        """Return a 32-bit unsigned hash (mmh3 if installed, else deterministic BLAKE2b)."""
         if _HAS_MMH3:
             return mmh3.hash(key, seed=self.seed, signed=False)
-        h = hash((key, self.seed))
-        return h & 0xFFFFFFFF
+        payload = f"{self.seed}:{key}".encode("utf-8")
+        digest = hashlib.blake2b(payload, digest_size=4).digest()
+        return int.from_bytes(digest, "little", signed=False)
 
     @staticmethod
     def _leading_zeros(value: int, max_bits: int) -> int:

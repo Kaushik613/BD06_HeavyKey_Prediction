@@ -1,0 +1,11 @@
+rank,location_id,count,pct_of_valid,pct_of_total,Borough,Zone,service_zone
+1,236,182551,4.1811,4.1811,Manhattan,Upper East Side North,Yellow Zone
+2,237,180953,4.1445,4.1445,Manhattan,Upper East Side South,Yellow Zone
+3,161,143342,3.2831,3.2831,Manhattan,Midtown Center,Yellow Zone
+4,142,117578,2.693,2.693,Manhattan,Lincoln Square East,Yellow Zone
+5,230,114187,2.6153,2.6153,Manhattan,Times Sq/Theatre District,Yellow Zone
+6,239,112665,2.5805,2.5805,Manhattan,Upper West Side South,Yellow Zone
+7,162,112589,2.5787,2.5787,Manhattan,Midtown East,Yellow Zone
+8,170,112097,2.5674,2.5674,Manhattan,Murray Hill,Yellow Zone
+9,141,107204,2.4554,2.4554,Manhattan,Lenox Hill West,Yellow Zone
+10,68,107044,2.4517,2.4517,Manhattan,East Chelsea,Yellow Zone
