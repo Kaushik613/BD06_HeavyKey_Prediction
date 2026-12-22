@@ -30,7 +30,7 @@ from src.python.evaluation.metrics import compute_precision_recall, top_k_overla
 
 
 RESULTS = ROOT / "experiments" / "results"
-OUTPUTS = ROOT / "outputs"
+OUTPUTS = ROOT / "results" / "pilot_figures"
 DEFAULTS = dict(width=4096, depth=5, precision=12, reservoir_size=1024, alpha=5.0, salt_factor=8)
 
 

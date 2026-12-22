@@ -11,7 +11,7 @@ This repository preserves all historical project reports alongside the final sub
 | **Final Presentation (PPTX / PDF)** | [Amrita_Heavy_Key_Prediction_Project_Presentation_FINAL.pptx](../reports/final_submission/02_Presentation/Amrita_Heavy_Key_Prediction_Project_Presentation_FINAL.pptx) / [PDF](../reports/final_submission/02_Presentation/Amrita_Heavy_Key_Prediction_Project_Presentation_FINAL.pdf) | **Authoritative (Final)** |
 | **Cross-Document Consistency Audit** | [BD06_Final_Cross_Document_Consistency_Audit.md](../reports/final_submission/03_Audit/BD06_Final_Cross_Document_Consistency_Audit.md) | Audit Record |
 | **Complete Technical Audit** | [BD06_COMPLETE_PROJECT_AUDIT.md](../reports/complete_project_audit/BD06_COMPLETE_PROJECT_AUDIT.md) | Audit Record |
-| **100-Question Viva Guide** | [BD06_VIVA_PREPARATION.md](../BD06_VIVA_PREPARATION.md) | Viva Prep |
+| **100-Question Viva Guide** | [BD06_VIVA_PREPARATION.md](BD06_VIVA_PREPARATION.md) | Viva Prep |
 
 ## Phase Reports & Supporting Docs
 
